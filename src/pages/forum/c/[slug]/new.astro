@@ -4,7 +4,7 @@ import ThreadForm from "@/components/forum/ThreadForm.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { canStartThread, rateLimit, requireUser } from "@/lib/forum/guard.ts";
-import { announcementSchema, bugSchema, threadSchema } from "@/lib/forum/schemas.ts";
+import { announcementSchema, TAGS, threadSchema } from "@/lib/forum/schemas.ts";
 
 const lang = getLang(Astro.request);
 const category = await prisma.forumCategory.findUnique({ where: { slug: Astro.params.slug ?? "" } });
@@ -19,32 +19,15 @@ if (denied) Astro.response.status = 403;
 
 let error = "";
 const blog = category.slug === "announcements";
-const bug = category.kind === "bugs";
-let values = { title: "", body: "", subtitle: "", cover: "", image: "", version: "", env: "", log: "", steps: "" };
-
-// A bug report is stored as one markdown post: the facts first, then what happened and the steps.
-const bugBody = (d: { version: string; env: string; log?: string; what: string; steps?: string }) =>
-  [
-    `**${t(lang, "bug.out.version")}:** ${d.version}`,
-    `**${t(lang, "bug.out.env")}:** ${d.env}`,
-    d.log && `**${t(lang, "bug.out.log")}:** ${d.log}`,
-    `### ${t(lang, "bug.out.what")}
-${d.what}`,
-    d.steps && `### ${t(lang, "bug.out.steps")}
-${d.steps}`,
-  ]
-    .filter(Boolean)
-    .join(`
-
-`);
+let values = { title: "", body: "", subtitle: "", cover: "", image: "" };
+let tags: string[] = [];
 
 if (Astro.request.method === "POST") {
   if (denied) return new Response("Forbidden", { status: 403 });
   const form = await Astro.request.formData();
   for (const k of Object.keys(values)) values[k as keyof typeof values] = String(form.get(k) ?? "");
-  const parsed = bug
-    ? bugSchema.safeParse({ title: values.title, version: values.version, env: values.env, log: values.log, what: values.body, steps: values.steps })
-    : (blog ? announcementSchema : threadSchema).safeParse(values);
+  tags = blog ? [] : form.getAll("tags").map(String);
+  const parsed = (blog ? announcementSchema : threadSchema).safeParse({ ...values, tags });
   if (!parsed.success) {
     const bad = String(parsed.error.issues[0].path[0]);
     error = t(lang, bad === "title" ? "forum.err.title" : bad === "body" ? "forum.err.body" : `forum.err.${bad}`);
@@ -57,15 +40,16 @@ if (Astro.request.method === "POST") {
         categoryId: category.id,
         authorId: user.id,
         title: d.title,
+        tags: d.tags,
         ...("cover" in d && { subtitle: d.subtitle, cover: d.cover, image: d.image }),
-        posts: { create: { authorId: user.id, body: "what" in d ? bugBody(d) : d.body } },
+        posts: { create: { authorId: user.id, body: d.body } },
       },
     });
     return Astro.redirect(`/forum/t/${thread.id}`, 303);
   }
 }
 const name = t(lang, `cat.${category.slug}.name`);
-const icons: Record<string, string> = { announcements: "campaign", guides: "menu_book", suggestions: "lightbulb", "bug-reports": "bug_report" };
+const icons: Record<string, string> = { announcements: "campaign", guides: "menu_book", suggestions: "lightbulb", general: "forum", help: "help", showcase: "photo_camera", addons: "extension" };
 ---
 
 <Layout title={t(lang, "forum.newThread.title", { category: name })} noindex>
@@ -79,11 +63,12 @@ const icons: Record<string, string> = { announcements: "campaign", guides: "menu
     ) : (
       <ThreadForm
         heading={t(lang, "forum.newThread.title", { category: name })}
-        sub={t(lang, blog ? "compose.sub.news" : bug ? "compose.sub.bug" : category.kind === "suggestions" ? "compose.sub.suggestion" : "compose.sub.thread")}
+        sub={t(lang, blog ? "compose.sub.news" : category.kind === "suggestions" ? "compose.sub.suggestion" : "compose.sub.thread")}
         icon={icons[category.slug] ?? "chat"}
         blog={blog}
-        bug={bug}
         values={values}
+        tags={blog ? undefined : tags}
+        tagOptions={blog ? undefined : TAGS}
         error={error}
         submit={t(lang, "forum.create")}
         cancel={`/forum/c/${category.slug}`}

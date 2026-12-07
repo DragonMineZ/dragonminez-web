@@ -3,8 +3,9 @@ import Layout from "@/layouts/ForumLayout.astro";
 import Pagination from "@/components/forum/Pagination.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
-import { canStartThread } from "@/lib/forum/guard.ts";
+import { canStartThread, isStaff } from "@/lib/forum/guard.ts";
 import { STATUSES, STATUS_STYLE } from "@/lib/forum/status.ts";
+import { TAGS } from "@/lib/forum/schemas.ts";
 
 const PAGE_SIZE = 20;
 const lang = getLang(Astro.request);
@@ -13,13 +14,18 @@ const category = await prisma.forumCategory.findUnique({ where: { slug: Astro.pa
 if (!category) return Astro.rewrite("/404");
 if (category.kind === "servers") return Astro.redirect("/forum/servers");
 
-// Suggestions and bug reports have a status filter; suggestions are also sorted by votes (default) or by date.
+// Suggestions have a status filter; suggestions are also sorted by votes (default) or by date.
 const statuses = STATUSES[category.kind] ?? [];
 const suggestions = category.kind === "suggestions";
 const wanted = Astro.url.searchParams.get("status") ?? "";
 const status = statuses.includes(wanted) ? wanted : "";
 const sortNew = suggestions && Astro.url.searchParams.get("sort") === "new";
-const where = { categoryId: category.id, ...(status && { status }) };
+// Every category but announcements can be filtered by one tag (?tag=).
+const tagged = category.slug !== "announcements";
+const wantedTag = Astro.url.searchParams.get("tag") ?? "";
+const tag = tagged && (TAGS as readonly string[]).includes(wantedTag) ? wantedTag : "";
+// Archived threads: only staff still see them in the list.
+const where = { categoryId: category.id, ...(!isStaff(user) && { archived: false }), ...(status && { status }), ...(tag && { tags: { has: tag } }) };
 
 const total = await prisma.thread.count({ where });
 const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -37,7 +43,7 @@ const threads = await prisma.thread.findMany({
 const canStart = !user || (!user.banned && canStartThread(category, user));
 const newHref = user ? `/forum/c/${category.slug}/new` : `/forum/login?next=${encodeURIComponent(`/forum/c/${category.slug}/new`)}`;
 const href = (params: Record<string, string>) => {
-  const q = new URLSearchParams({ ...(sortNew && { sort: "new" }), ...(status && { status }), ...params });
+  const q = new URLSearchParams({ ...(sortNew && { sort: "new" }), ...(status && { status }), ...(tag && { tag }), ...params });
   for (const [k, v] of [...q]) if (!v) q.delete(k);
   return `/forum/c/${category.slug}${q.size ? `?${q}` : ""}`;
 };
@@ -80,6 +86,16 @@ const chipOff = "border-white/10 text-muted hover:text-foreground hover:bg-white
       </div>
     )}
 
+    {tagged && (
+      <div class="flex flex-wrap gap-2" aria-label={t(lang, "tag.label")}>
+        <span class="material-symbols-rounded self-center text-xl text-muted">sell</span>
+        <a href={href({ tag: "", page: "" })} class:list={[chip, tag === "" ? chipOn : chipOff]}>{t(lang, "status.all")}</a>
+        {TAGS.map((x) => (
+          <a href={href({ tag: x, page: "" })} class:list={[chip, tag === x ? chipOn : chipOff]}>{t(lang, `tag.${x}`)}</a>
+        ))}
+      </div>
+    )}
+
     <ul class="rounded-2xl border border-white/10 bg-surface divide-y divide-white/10 overflow-hidden">
       {threads.map((th) => (
         <li
@@ -95,14 +111,21 @@ const chipOff = "border-white/10 text-muted hover:text-foreground hover:bg-white
           <div class="flex-1 min-w-0 relative z-10">
             <a href={`/forum/t/${th.id}`} class="flex items-center gap-2 font-semibold">
               {th.pinned && <span class="material-symbols-rounded text-lg text-[#f97316]" title={t(lang, "forum.pinned")}>push_pin</span>}
+              {th.archived && <span class="material-symbols-rounded text-lg text-muted" title={t(lang, "forum.archived")}>inventory_2</span>}
               {th.locked && <span class="material-symbols-rounded text-lg text-muted" title={t(lang, "forum.locked")}>lock</span>}
               <span class="truncate">{th.title}</span>
+              {th.solutionId && (
+                <span class="flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+                  <span class="material-symbols-rounded text-base">check_circle</span>{t(lang, "forum.solved")}
+                </span>
+              )}
               {statuses.length > 0 && (
                 <span class={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[th.status] ?? STATUS_STYLE.open}`}>{t(lang, `status.${th.status}`)}</span>
               )}
             </a>
-            <p class="text-sm text-muted">
-              {t(lang, "forum.by")} <a href={`/forum/u/${th.author.id}`} class="hover:text-foreground">{th.author.username}</a>
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+              {th.tags.map((x) => <span class="rounded-full border border-white/10 px-2 text-xs">{t(lang, `tag.${x}`)}</span>)}
+              <span>{t(lang, "forum.by")} <a href={`/forum/u/${th.author.id}`} class="hover:text-foreground">{th.author.username}</a></span>
             </p>
           </div>
           <div class="text-right text-sm text-muted shrink-0 relative z-10">

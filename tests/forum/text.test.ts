@@ -59,7 +59,7 @@ test("excerpt strips markdown and truncates", () => {
 });
 
 test("schemas trim and enforce ranges", () => {
-  assert.deepEqual(threadSchema.parse({ title: "  Hello world  ", body: " hi " }), { title: "Hello world", body: "hi" });
+  assert.deepEqual(threadSchema.parse({ title: "  Hello world  ", body: " hi " }), { title: "Hello world", body: "hi", tags: [] });
   assert.ok(!threadSchema.safeParse({ title: "four", body: "x" }).success);
   assert.ok(!threadSchema.safeParse({ title: "x".repeat(121), body: "x" }).success);
   assert.ok(threadSchema.safeParse({ title: "x".repeat(120), body: "x".repeat(5000) }).success);

@@ -5,13 +5,14 @@
 import MarkdownField from "@/components/forum/MarkdownField.astro";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 
-const { heading, sub, icon, blog = false, bug = false, values, error = "", submit, cancel, previewAction } = Astro.props as {
+const { heading, sub, icon, blog = false, values, tags = [], tagOptions, error = "", submit, cancel, previewAction } = Astro.props as {
   heading: string;
   sub: string;
   icon: string;
   blog?: boolean;
-  bug?: boolean;
   values: { title: string; body: string; subtitle: string; cover: string; image: string; version?: string; env?: string; log?: string; steps?: string };
+  tags?: string[];
+  tagOptions?: readonly string[];
   error?: string;
   submit: string;
   cancel: string;
@@ -58,18 +59,6 @@ const icon2 = "material-symbols-rounded text-xl text-[#f97316]";
       <input name="title" required minlength="5" maxlength="120" value={values.title} placeholder={t(lang, "compose.title.placeholder")} class={`${input} text-xl font-semibold`} data-count="title" />
     </label>
 
-    {bug && (
-      <div class="grid gap-5 sm:grid-cols-2">
-        <label class={card}>
-          <span class={head}><span class={icon2}>deployed_code</span>{t(lang, "bug.version")}</span>
-          <input name="version" required maxlength="40" value={values.version ?? ""} placeholder="2.2.0" class={input} />
-        </label>
-        <label class={card}>
-          <span class={head}><span class={icon2}>sports_esports</span>{t(lang, "bug.env")}</span>
-          <input name="env" required maxlength="80" value={values.env ?? ""} placeholder={t(lang, "bug.env.placeholder")} class={input} />
-        </label>
-      </div>
-    )}
 
     {blog && (
       <label class={card} data-zone="subtitle">
@@ -80,24 +69,27 @@ const icon2 = "material-symbols-rounded text-xl text-[#f97316]";
     )}
 
     <div class={card} data-zone="body">
-      <span class={head}><span class={icon2}>edit_note</span>{t(lang, bug ? "bug.what" : "forum.field.body")}</span>
+      <span class={head}><span class={icon2}>edit_note</span>{t(lang, "forum.field.body")}</span>
       <MarkdownField value={values.body} rows={blog ? 14 : 10} />
     </div>
 
-    {bug && (
-      <div class={card}>
-        <span class={head}><span class={icon2}>format_list_numbered</span>{t(lang, "bug.steps")}</span>
-        <MarkdownField name="steps" value={values.steps ?? ""} rows={5} required={false} />
-      </div>
+    {tagOptions && (
+      <fieldset class={card}>
+        <legend class="sr-only">{t(lang, "tag.label")}</legend>
+        <span class={head}><span class={icon2}>sell</span>{t(lang, "tag.label")}<span class="font-normal text-muted">· {t(lang, "compose.optional")}</span></span>
+        <div class="flex flex-wrap gap-2">
+          {tagOptions.map((tag) => (
+            <label class="cursor-pointer">
+              <input type="checkbox" name="tags" value={tag} checked={tags.includes(tag)} class="peer sr-only" />
+              <span class="block rounded-full border border-white/10 px-3 py-1 text-sm text-muted transition-colors hover:bg-white/5 peer-checked:border-[#f97316] peer-checked:bg-[#f97316]/15 peer-checked:text-[#f97316] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#f97316]">{t(lang, `tag.${tag}`)}</span>
+            </label>
+          ))}
+        </div>
+        <p class={hint}>{t(lang, "compose.tags.hint")}</p>
+      </fieldset>
     )}
 
-    {bug && (
-      <label class={card}>
-        <span class={head}><span class={icon2}>description</span>{t(lang, "bug.log")}<span class="font-normal text-muted">· {t(lang, "compose.optional")}</span></span>
-        <input name="log" type="url" maxlength="500" placeholder="https://" value={values.log ?? ""} class={input} />
-        <p class={hint}>{t(lang, "bug.log.hint")}</p>
-      </label>
-    )}
+
 
     {blog && (
       <label class={card} data-zone="image">
@@ -147,9 +139,9 @@ const icon2 = "material-symbols-rounded text-xl text-[#f97316]";
       </div>
     ) : (
       <div class="rounded-2xl border border-white/10 bg-surface p-5">
-        <h2 class="flex items-center gap-2 text-sm font-semibold"><span class={icon2}>lightbulb</span>{t(lang, bug ? "compose.tips.bug" : "compose.tips")}</h2>
+        <h2 class="flex items-center gap-2 text-sm font-semibold"><span class={icon2}>lightbulb</span>{t(lang, "compose.tips")}</h2>
         <ul class="mt-3 space-y-3 text-sm text-muted">
-          {(bug ? ["compose.bugtip1", "compose.bugtip2", "compose.bugtip3"] : ["compose.tip1", "compose.tip2", "compose.tip3"]).map((k) => (
+          {["compose.tip1", "compose.tip2", "compose.tip3"].map((k) => (
             <li class="flex gap-2"><span class="material-symbols-rounded text-base text-[#f97316]">check_circle</span>{t(lang, k)}</li>
           ))}
         </ul>

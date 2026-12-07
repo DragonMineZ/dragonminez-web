@@ -58,12 +58,8 @@ test("announcement schema: blank images are dropped, only https links pass", asy
   assert.equal(announcementSchema.safeParse({ ...base, image: "javascript:alert(1)" }).success, false);
 });
 
-test("bug and role schemas", async () => {
-  const { bugSchema, roleSchema } = await import("../../src/lib/forum/schemas.ts");
-  const bug = { title: "Crash on stats menu", version: "2.2.0", env: "1.20.1 / Forge 47", what: "It closes." };
-  assert.equal(bugSchema.parse({ ...bug, log: "", steps: " " }).steps, undefined);
-  assert.equal(bugSchema.safeParse({ ...bug, log: "http://x.test/log" }).success, false);
-  assert.equal(bugSchema.safeParse({ ...bug, version: "" }).success, false);
+test("role schema", async () => {
+  const { roleSchema } = await import("../../src/lib/forum/schemas.ts");
   assert.equal(roleSchema.safeParse({ name: "Builder", color: "#22c55e" }).success, true);
   assert.equal(roleSchema.safeParse({ name: "Builder", color: "red; background:url(x)" }).success, false);
   assert.equal(roleSchema.safeParse({ name: "B", color: "#22c55e" }).success, false);
@@ -74,7 +70,7 @@ test("status values per kind, and who can start threads", async () => {
   const { canStartThread } = await import("../../src/lib/forum/guard.ts");
   assert.equal(isStatus("suggestions", "planned"), true);
   assert.equal(isStatus("suggestions", "fixed"), false);
-  assert.equal(isStatus("bugs", "wontfix"), true);
+  assert.equal(isStatus("bugs", "wontfix"), false);
   assert.equal(isStatus("discussion", "open"), false);
   const member = { role: "member" }, mod = { role: "mod" }, admin = { role: "admin" };
   assert.deepEqual([member, mod, admin].map((u) => canStartThread({ postRole: "admin" }, u)), [false, false, true]);

@@ -18,10 +18,9 @@ export interface Props {
 
 const lang = getLang(Astro.request);
 const { title, description = t(lang, "site.description"), noindex = false, blog = false, crumbs = [], minimal = false } = Astro.props;
-const siteName = t(lang, "site.name");
 ---
 
-<Layout title={title ? `${title} | ${siteName}` : siteName} description={description} noindex={noindex} headerBadge={{ label: t(lang, "nav.forum"), href: "/forum", beta: true }}>
+<Layout title={title ?? t(lang, "nav.forum")} description={description} noindex={noindex} headerBadge={{ label: t(lang, "nav.forum"), href: "/forum", beta: true }}>
   <ForumNav crumbs={crumbs} minimal={minimal} />
   <main class:list={["min-h-screen pb-12", !blog && "pt-36"]}>
     <slot />

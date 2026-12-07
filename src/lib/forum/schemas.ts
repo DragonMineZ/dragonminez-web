@@ -3,9 +3,14 @@ import { z } from "zod";
 
 const body = z.string().trim().min(1).max(5000);
 
+// Thread tags: a fixed list (labels are `tag.<name>` in the i18n files), up to 3 per thread, picked when posting.
+export const TAGS = ["question", "crash", "performance", "compatibility", "multiplayer", "races", "transformations", "skills", "addons", "art"] as const;
+const tags = z.array(z.enum(TAGS)).max(3).default([]).transform((v) => [...new Set(v)]);
+
 export const threadSchema = z.object({
   title: z.string().trim().min(5).max(120),
   body,
+  tags,
 });
 
 // Announcements are blog posts: optional subtitle plus a banner and a second image (https links; blank = none).
@@ -66,16 +71,6 @@ export const serverSchema = z
   .transform((v) => ({ ...v, languageOther: v.language === "other" ? v.languageOther : undefined }));
 
 export const rejectSchema = z.object({ reason: z.string().trim().min(5).max(300) });
-
-// Bug reports: a structured form that is stored as one markdown post (see c/[slug]/new.astro).
-export const bugSchema = z.object({
-  title: threadSchema.shape.title,
-  version: z.string().trim().min(1).max(40),
-  env: z.string().trim().min(1).max(80),
-  log: httpsUrl,
-  what: z.string().trim().min(1).max(3000),
-  steps: z.string().trim().max(1500).optional().transform((v) => v || undefined),
-});
 
 export const roleSchema = z.object({
   name: z.string().trim().min(2).max(32),

@@ -2,7 +2,7 @@
 
 The community forum lives inside the website at `/forum`. It shares the website's header, footer, theme, language switch, login (Clerk with Discord) and database. There is no separate service.
 
-- Categories: Announcements (admins post), Community Servers, Guides (staff post), Suggestions (votes and status), Bug-reports (structured form and status).
+- Categories: Announcements (admins post), Community Servers, Guides (staff post), Suggestions (votes and status), General, Help (marked solutions), Showcase, Addons. Bug reports go to the Notion tracker form, not the forum (Bug-reports dropped 2026-12-06 by `20261206000000_forum_archive_no_bug_reports`, only if empty). Announcements and guides take no replies: staff get Pin, Archive (hidden from the lists, link still works, staff still see it) and Delete instead of Lock.
 - Members log in with the website's Discord login. Staff are decided by Discord roles (see below).
 - Until `FORUM_PUBLIC=1` is set, only staff can open the forum. Everyone else sees a "The forum isn't open yet" page.
 
@@ -58,6 +58,8 @@ When the forum is ready for everyone: set `FORUM_PUBLIC=1` in `/opt/dragonminez-
 
 ## Local development
 
+Clerk needs the Development instance keys (`pk_test_…`, `sk_test_…`) in a local `.env` (gitignored): `PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. The production keys and placeholder keys fail on localhost with `host_invalid`.
+
 ```bash
 bun install
 export DATABASE_URL=postgresql://user:pass@localhost:5432/dragonminez_web
@@ -65,4 +67,13 @@ bunx prisma migrate deploy
 FORUM_DEV_LOGIN=1 FORUM_PUBLIC=1 bun run dev
 # then open /forum/dev?as=admin (or mod, member, off) to log in as a fake user without Clerk
 bun run test:forum   # forum unit tests (Node 24)
+```
+
+No local Postgres? Use pglite (already a dev dependency), kept in the gitignored `.pgdata/`. It serves one connection at a time, so cap the pool or every page waits 10 s per query:
+
+```bash
+npx pglite-server --db=./.pgdata --port=5432   # leave it running
+export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable"
+npx prisma migrate deploy
+DATABASE_POOL_MAX=1 FORUM_DEV_LOGIN=1 FORUM_PUBLIC=1 npx astro dev
 ```

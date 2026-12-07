@@ -91,7 +91,7 @@ model ForumCategory {
   slug      String   @unique
   position  Int
   postRole  String   @default("member") // who can start threads: member | staff | admin
-  kind      String   @default("discussion") // discussion | servers | suggestions | bugs
+  kind      String   @default("discussion") // discussion | servers | suggestions | help
   threads   Thread[]
 
   @@map("forum_category")
@@ -105,13 +105,16 @@ model Thread {
   subtitle   String? // announcements: blog look
   cover      String? // announcements: banner image (https)
   image      String? // announcements: second image under the text (https)
-  status     String   @default("open") // suggestions and bugs: see src/lib/status.ts
+  status     String   @default("open") // suggestions: see src/lib/forum/status.ts
   votes      Int      @default(0) // likes on the opening post (suggestions are sorted by it)
   pinned     Boolean  @default(false)
   locked     Boolean  @default(false)
+  archived   Boolean  @default(false) // no-reply categories: hidden from lists, link still works
   createdAt  DateTime @default(now())
   lastPostAt DateTime @default(now())
   replyCount Int      @default(0)
+  tags       String[] @default([]) // see TAGS in src/lib/forum/schemas.ts
+  solutionId Int? // help threads: the reply marked as the answer (plain id, no relation)
   category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   author     ForumUser     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   posts      Post[]

@@ -14,41 +14,18 @@ export interface Props {
   ogImage?: string;
   /** Section chip next to the header logo. */
   headerBadge?: { label: string; href: string; beta?: boolean };
-  /** false when the page places <Footer /> itself (the Lookout journey shows it over its night scene). */
-  footer?: boolean;
 }
 
 const { 
-  title,
+  title = "DragonMineZ - El mejor mod de Dragon Ball Z para Minecraft", 
   i18nTitle,
-  // ~155 characters so Google shows it whole.
-  description = "DragonMineZ es un mod de Dragon Ball para Minecraft: crea tu guerrero, domina el ki, transfórmate y explora más de 25 estructuras y 5 dimensiones.",
+  description = "Únete a DragonMineZ, el mod de Dragon Ball Z líder para Minecraft. Personaliza tu pelo 3D, combate con ki, descubre transformaciones y enfréntate a las mejores raids.",
   noindex = false,
-  ogImage = "/og.jpg",
+  ogImage = "/images/og-default.png",
   headerBadge,
-  footer = true,
 } = Astro.props;
 
-const SITE_NAME = "DragonMineZ";
-// Tab and search result title: "DragonMineZ" on the homepage, "DragonMineZ - Page" elsewhere.
-const fullTitle = title ? `${SITE_NAME} - ${title}` : SITE_NAME;
-// Absolute URLs on the real domain (Astro.url is the container's address behind the proxy).
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const imageURL = new URL(ogImage, Astro.site);
-// Search results: site name, logo and official profiles (homepage only).
-const structuredData = Astro.url.pathname === "/" && JSON.stringify([
-  { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: Astro.site?.href },
-  {
-    "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: Astro.site?.href, logo: new URL("/favicon.svg", Astro.site).href,
-    sameAs: [
-      "https://www.curseforge.com/minecraft/mc-mods/dragonminez",
-      "https://modrinth.com/mod/dragonminez",
-      "https://github.com/DragonMineZ/dragonminez",
-      "https://www.patreon.com/DragonMineZ",
-      "https://discord.com/servers/dragonmine-z-1216429657273012415",
-    ],
-  },
-]);
 ---
 
 <!doctype html>
@@ -60,7 +37,7 @@ const structuredData = Astro.url.pathname === "/" && JSON.stringify([
     <meta name="generator" content={Astro.generator} />
     
     <!-- ── SEO & Metadata -->
-    <title>{fullTitle}</title>
+    <title>{title}</title>
     {i18nTitle && <span id="page-i18n-title" data-i18n={i18nTitle} class="hidden"></span>}
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
@@ -68,22 +45,16 @@ const structuredData = Astro.url.pathname === "/" && JSON.stringify([
 
     <!-- ── Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:url" content={Astro.url} />
+    <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={imageURL} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="theme-color" content="#f97316" />
-    {structuredData && <script type="application/ld+json" set:html={structuredData} />}
+    <meta property="og:image" content={new URL(ogImage, Astro.url)} />
 
     <!-- ── Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonicalURL} />
-    <meta property="twitter:title" content={fullTitle} />
+    <meta property="twitter:url" content={Astro.url} />
+    <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />
-    <meta property="twitter:image" content={imageURL} />
     <meta property="twitter:image" content={new URL(ogImage, Astro.url)} />
 
     <script is:inline>
@@ -126,7 +97,7 @@ const structuredData = Astro.url.pathname === "/" && JSON.stringify([
   <body class="bg-background text-foreground selection:bg-foreground/10">
     <Header badge={headerBadge} />
     <slot />
-    {footer && <Footer />}
+    <Footer />
     <FloatingMenu client:idle />
 
     <script>
@@ -146,7 +117,7 @@ const structuredData = Astro.url.pathname === "/" && JSON.stringify([
             value = value && value[key];
           }
           if (typeof value === 'string') {
-            document.title = `DragonMineZ - ${value}`;
+            document.title = value;
           }
         }
 

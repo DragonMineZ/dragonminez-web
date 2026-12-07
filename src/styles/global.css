@@ -81,36 +81,6 @@
 
   --color-error: var(--error);
   --color-error-glass: var(--error-glass);
-
-  /* Saiyan Sans has letters only (no digits, punctuation or accents): missing characters fall back to Onest. */
-  --font-saiyan: 'Saiyan Sans', 'Onest Variable', system-ui, sans-serif;
-  --font-silkscreen: 'Silkscreen', 'Onest Variable', system-ui, sans-serif;
-}
-
-/* Saiyan Sans by Ben Palmer (www.tboyonline.com), freeware from dafont. Silkscreen by Jason Kottke, SIL Open Font License (Google Fonts, latin subset). */
-@font-face {
-  font-family: 'Saiyan Sans';
-  src: url('/fonts/saiyan-sans.ttf') format('truetype');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Silkscreen';
-  src: url('/fonts/silkscreen-400.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Silkscreen';
-  src: url('/fonts/silkscreen-700.woff2') format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
-/* Display font of the Lookout journey (OFL, Google Fonts latin subset, variable 400-900): a free stand-in for Coolvetica. */
-@font-face {
-  font-family: 'Schibsted Grotesk';
-  src: url('/fonts/schibsted-grotesk.woff2') format('woff2');
-  font-weight: 400 900;
-  font-display: swap;
 }
 
 body {

@@ -23,11 +23,6 @@ services:
       ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
       # The forum is staff-only until this is exactly 1.
       FORUM_PUBLIC: ${FORUM_PUBLIC:-}
-      # Optional: contact form mailbox (Hostinger SMTP) and the Patreon supporters list.
-      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
-      CONTACT_EMAIL_PASSWORD: ${CONTACT_EMAIL_PASSWORD:-}
-      CONTACT_SMTP_HOST: ${CONTACT_SMTP_HOST:-}
-      PATREON_ACCESS_TOKEN: ${PATREON_ACCESS_TOKEN:-}
     # The Postgres installed on the host (the bot's) is reached through its Unix socket: no open port, no firewall rule.
     # DATABASE_URL then looks like postgresql://user:pass@localhost/db?host=/var/run/postgresql
     volumes:

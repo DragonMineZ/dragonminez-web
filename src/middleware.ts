@@ -180,7 +180,23 @@ const clerk = clerkMiddleware((auth, context) => {
     }
 });
 
+// `astro dev` without a Clerk key: everyone is signed out, so the site can be tested locally without Clerk keys.
+// import.meta.env.DEV is false in builds, so production always runs Clerk. With no key, Clerk's browser script stays unloaded.
+const clerkOff = import.meta.env.DEV && !(process.env.PUBLIC_CLERK_PUBLISHABLE_KEY || import.meta.env.PUBLIC_CLERK_PUBLISHABLE_KEY);
+const signedOut = () => ({
+    userId: null,
+    sessionId: null,
+    orgId: null,
+    has: () => false,
+    getToken: async () => null,
+    redirectToSignIn: () => new Response("Clerk is off in local dev", { status: 401 }),
+});
+
 const withClerkAuth: MiddlewareHandler = (context, next) => {
+    if (clerkOff) {
+        (context.locals as unknown as { auth: typeof signedOut }).auth = signedOut;
+        return next();
+    }
     // Saltarse Clerk Auth para webhooks (se validan internamente con su firma)
     if (context.url.pathname.startsWith("/api/webhooks/")) {
         return next();

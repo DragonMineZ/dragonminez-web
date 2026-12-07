@@ -30,3 +30,4 @@ scratch/
 # prisma
 /src/generated/
 
+.pgdata/

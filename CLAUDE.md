@@ -13,7 +13,7 @@ Keep this file and `docs/` true: when infrastructure, the layout or a rule below
 - Never commit secrets. They live in `/opt/dragonminez-web/.env` on the VPS and in GitHub secrets.
 - Fewest files and dependencies that do the job. No abstractions with one user.
 - Windows dev machine without bun or Docker: use `npm`/`node` locally. The CI Docker build (`bun astro build`) is the real build check.
-- Check before pushing: `node --test "tests/forum/**/*.test.ts"` (needs `npm install` once for `markdown-it`). After the push, watch the Actions run (`gh run watch`); the deploy job only runs when the build passes.
+- Check before pushing: `node --test "tests/**/*.test.ts"` (forum and site; needs `npm install` once for `markdown-it`). After the push, watch the Actions run (`gh run watch`); the deploy job only runs when the build passes.
 - Prisma migrations run automatically on every deploy (`prisma migrate deploy` at container start). Keep them additive. For anything destructive, take a `pg_dump` first (see `docs/deploy.md`, Backups).
 
 ## Forum rules
@@ -36,7 +36,7 @@ Keep this file and `docs/` true: when infrastructure, the layout or a rule below
 ## Runtime and environment
 
 - Astro inlines `import.meta.env` private variables at build time, so secrets must not depend on them. `withRuntimeEnv` in the middleware copies `process.env` into `locals.runtime.env` so Clerk reads its keys at runtime. Only `PUBLIC_CLERK_PUBLISHABLE_KEY` and `PUBLIC_APP_URL` are baked into the image (build args from GitHub secrets).
-- Runtime variables (in `/opt/dragonminez-web/.env`, listed in `docs/deploy.md`): `DATABASE_URL`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_MODERATOR_ROLES`, `ADMIN_DISCORD_IDS`, `FORUM_PUBLIC`, `WEB_IMAGE`, `WEB_TRAEFIK`. `docker-compose.yml` refuses to start without the required ones.
+- Runtime variables (in `/opt/dragonminez-web/.env`, listed in `docs/deploy.md`): `DATABASE_URL`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_MODERATOR_ROLES`, `ADMIN_DISCORD_IDS`, `FORUM_PUBLIC`, `CONTACT_EMAIL`, `CONTACT_EMAIL_PASSWORD`, `CONTACT_SMTP_HOST`, `PATREON_ACCESS_TOKEN`, `WEB_IMAGE`, `WEB_TRAEFIK`. `docker-compose.yml` refuses to start without the required ones.
 - Staff: server owner and anyone with an Administrator role are forum admins; roles in `DISCORD_MODERATOR_ROLES` (default: the staff role ids `1341596685339725885,1286814599215317034`) are moderators; `ADMIN_DISCORD_IDS` are always admins. The forum profile is synced from Clerk with a 5-minute TTL.
 
 ## Database

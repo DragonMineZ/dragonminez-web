@@ -13,6 +13,7 @@ export interface Translations {
     confirm: string;
     back: string;
     platform: string;
+    downloadFrom: string;
     connectionError: string;
   };
   nav: {
@@ -28,7 +29,10 @@ export interface Translations {
     hero: {
       title: string;
       subtitle: string;
+      subtitle2: string;
       cta: string;
+      latest: string;
+      caption: string;
     };
     aurora: {
       tag: string;

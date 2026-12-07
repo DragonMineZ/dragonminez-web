@@ -13,6 +13,7 @@ const pt: Translations = {
     confirm: "Confirmar",
     back: "Voltar",
     platform: "Plataforma",
+    downloadFrom: "De onde você quer baixar o DragonMineZ?",
     connectionError: "Erro de conexão com o servidor",
   },
   nav: {
@@ -27,8 +28,11 @@ const pt: Translations = {
   home: {
     hero: {
       title: "Sua aventura começa aqui!",
-      subtitle: "Viva a experiência do Dragon Ball e percorra a história junto a Goku.",
-      cta: "Baixar Mod",
+      subtitle: "Um mod imersivo de Dragon Ball × Minecraft.",
+      subtitle2: "Crie seu próprio personagem, explore outros mundos e lute contra inimigos poderosos!",
+      cta: "Baixar Agora!",
+      latest: "Última Atualização",
+      caption: "Renderizado no Blender · Prévia v3",
     },
     endofz: {
       tag: "Última Versão",
@@ -206,7 +210,7 @@ const pt: Translations = {
     },
   },
   editor: {
-    title: "Editor de Cabelo | DragonMineZ",
+    title: "Editor de Cabelo",
     backToSalon: "HairSalon",
     unsaved: "Alterações não exportadas",
     leaveWarning: "Você tem alterações que ainda não estão em um código. Sair mesmo assim?",

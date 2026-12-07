@@ -13,6 +13,7 @@ const en: Translations = {
     confirm: "Confirm",
     back: "Back",
     platform: "Platform",
+    downloadFrom: "Where do you want to download DragonMineZ from?",
     connectionError: "Connection error with the server",
   },
   nav: {
@@ -27,8 +28,11 @@ const en: Translations = {
   home: {
     hero: {
       title: "Your adventure starts here!",
-      subtitle: "Experience Dragon Ball and live the story alongside Goku.",
-      cta: "Download Mod",
+      subtitle: "An immersive Dragon Ball × Minecraft mod.",
+      subtitle2: "Create your own character, explore other worlds, and fight strong enemies!",
+      cta: "Download Now!",
+      latest: "Latest Update",
+      caption: "Rendered in Blender · v3 Preview",
     },
     endofz: {
       tag: "Latest Version",
@@ -206,7 +210,7 @@ const en: Translations = {
     },
   },
   editor: {
-    title: "Hair Editor | DragonMineZ",
+    title: "Hair Editor",
     backToSalon: "HairSalon",
     unsaved: "Unexported changes",
     leaveWarning: "You have changes that are not in a code yet. Leave anyway?",

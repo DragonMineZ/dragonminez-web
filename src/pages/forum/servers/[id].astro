@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { canSeeThread, isStaff, requireUser } from "@/lib/forum/guard.ts";
 import { renderMarkdown } from "@/lib/forum/text.ts";
+import { readPendingEdit } from "@/lib/forum/servers.ts";
 
 const lang = getLang(Astro.request);
 const user = Astro.locals.user;
@@ -30,6 +31,17 @@ const page = Number(Astro.url.searchParams.get("page")) || 1;
 const back = Astro.url.pathname;
 const btn = "rounded-xl border border-white/10 bg-surface px-3 py-1.5 text-sm hover:bg-white/5 transition-colors";
 const lockLabel = server.thread.locked ? "forum.unlock" : "forum.lock";
+// An owner's change to an approved listing, shown to the owner and staff until staff decide.
+const pending = (staff || mine) ? readPendingEdit(server.pendingEdit) : null;
+const langName = (s: { language: string; languageOther?: string | null }) => s.languageOther ?? t(lang, `servers.lang.${s.language}`);
+const changes = pending
+  ? [
+      { key: "servers.field.name", from: server.name, to: pending.name },
+      { key: "servers.field.address", from: server.address, to: pending.address },
+      { key: "servers.field.language", from: langName(server), to: langName(pending) },
+      { key: "servers.field.invite", from: server.discordInvite ?? "—", to: pending.discordInvite ?? "—" },
+    ].filter((c) => c.from !== c.to)
+  : [];
 ---
 
 <Layout title={server.name} description={server.name}>
@@ -44,6 +56,11 @@ const lockLabel = server.thread.locked ? "forum.unlock" : "forum.lock";
         {server.status !== "approved" && (
           <span class={`rounded-md px-2 py-0.5 text-xs font-semibold ${server.status === "rejected" ? "bg-error-glass text-error" : "bg-[#f97316]/15 text-[#f97316]"}`}>
             {t(lang, `servers.status.${server.status}`)}
+          </span>
+        )}
+        {server.featured && (
+          <span class="flex items-center gap-1 rounded-md bg-[#f97316]/15 px-2 py-0.5 text-xs font-semibold text-[#f97316]">
+            <span class="material-symbols-rounded text-base">star</span>{t(lang, "servers.featured")}
           </span>
         )}
         {server.thread.locked && (
@@ -66,6 +83,41 @@ const lockLabel = server.thread.locked ? "forum.unlock" : "forum.lock";
       </div>
       <div class="prose-forum" set:html={renderMarkdown(server.description)} />
 
+      {mine && server.editRejectReason && !pending && (
+        <p class="rounded-xl border border-error/40 bg-error-glass px-4 py-2 text-sm text-error">{t(lang, "servers.edit.rejected", { reason: server.editRejectReason })}</p>
+      )}
+      {pending && (
+        <div class="space-y-3 rounded-xl border border-[#f97316]/40 bg-[#f97316]/5 p-4">
+          <p class="font-semibold">{t(lang, mine && !staff ? "servers.edit.waiting" : "servers.edit.review")}</p>
+          {changes.length > 0 && (
+            <ul class="space-y-1 text-sm">
+              {changes.map((c) => <li><span class="text-muted">{t(lang, c.key)}:</span> <s class="text-muted">{c.from}</s> → <b class="break-all">{c.to}</b></li>)}
+            </ul>
+          )}
+          {pending.description !== server.description && (
+            <details>
+              <summary class="cursor-pointer text-sm text-muted">{t(lang, "servers.edit.newDescription")}</summary>
+              <div class="prose-forum mt-2" set:html={renderMarkdown(pending.description)} />
+            </details>
+          )}
+          {staff && (
+            <div class="flex flex-wrap gap-2">
+              <form method="post" action="/forum/mod/edit-approve">
+                <input type="hidden" name="serverId" value={server.id} />
+                <input type="hidden" name="back" value={back} />
+                <button class={`${btn} text-[#f97316]`}>{t(lang, "servers.edit.approve")}</button>
+              </form>
+              <form method="post" action="/forum/mod/edit-reject" class="flex flex-wrap gap-2">
+                <input type="hidden" name="serverId" value={server.id} />
+                <input type="hidden" name="back" value={back} />
+                <input name="reason" required minlength="5" maxlength="300" placeholder={t(lang, "servers.rejectPlaceholder")} aria-label={t(lang, "servers.rejectPlaceholder")} class="min-w-64 rounded-xl border border-white/10 bg-background px-3 py-1.5 text-sm" />
+                <button class={btn}>{t(lang, "servers.reject")}</button>
+              </form>
+            </div>
+          )}
+        </div>
+      )}
+
       {(staff || mine) && (
         <div class="flex flex-wrap gap-2 border-t border-white/10 pt-4">
           {staff && server.status === "pending" && (
@@ -82,6 +134,15 @@ const lockLabel = server.thread.locked ? "forum.unlock" : "forum.lock";
                 <button class={btn}>{t(lang, "servers.reject")}</button>
               </form>
             </>
+          )}
+          {mine && !user?.banned && <a href={`/forum/servers/${server.id}/edit`} class={btn}>{t(lang, "forum.edit")}</a>}
+          {staff && server.status === "approved" && (
+            <form method="post" action="/forum/mod/feature">
+              <input type="hidden" name="serverId" value={server.id} />
+              <input type="hidden" name="value" value={server.featured ? "0" : "1"} />
+              <input type="hidden" name="back" value={back} />
+              <button class={btn}>{t(lang, server.featured ? "servers.unfeature" : "servers.feature")}</button>
+            </form>
           )}
           {staff && (
             <form method="post" action="/forum/act/lock">

@@ -2,7 +2,7 @@
 import Layout from "@/layouts/ForumLayout.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
-import { isAdmin, isStaff } from "@/lib/forum/guard.ts";
+import { canRemoveThread, isAdmin, isStaff } from "@/lib/forum/guard.ts";
 import { postPage } from "@/lib/forum/links.ts";
 import { excerpt } from "@/lib/forum/text.ts";
 
@@ -22,19 +22,25 @@ const reports = await prisma.report.findMany({
   where: { status: "open" },
   orderBy: { createdAt: "asc" },
   take: 50,
-  include: { reporter: { select: { id: true, username: true } }, post: { include: { thread: { select: { server: { select: { id: true } } } } } } },
+  include: { reporter: { select: { id: true, username: true } }, post: { include: { thread: { select: { server: { select: { id: true } }, category: { select: { postRole: true } } } } } } },
 });
 // Page of the post inside its thread (posts are listed by id, 20 per page).
 const rows = await Promise.all(
   reports.map(async (r) => {
     const before = await prisma.post.count({ where: { threadId: r.post.threadId, id: { lte: r.postId } } });
     const first = await prisma.post.findFirst({ where: { threadId: r.post.threadId }, orderBy: { id: "asc" }, select: { id: true } });
-    return { r, page: postPage(before, !!r.post.thread.server), isFirst: first?.id === r.postId };
+    return { r, page: postPage(before, !!r.post.thread.server), isFirst: first?.id === r.postId, removable: canRemoveThread(r.post.thread.category, user) };
   }),
 );
 const pending = await prisma.server.findMany({
   where: { status: "pending" },
   orderBy: { createdAt: "asc" },
+  include: { owner: { select: { id: true, username: true } } },
+});
+// Owners' changes to approved listings, waiting for review (the server page shows what changed).
+const edits = await prisma.server.findMany({
+  where: { editPendingAt: { not: null } },
+  orderBy: { editPendingAt: "asc" },
   include: { owner: { select: { id: true, username: true } } },
 });
 const banned = await prisma.forumUser.findMany({ where: { bannedAt: { not: null } }, orderBy: { bannedAt: "desc" }, take: 100 });
@@ -63,7 +69,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
     <section class="space-y-3">
       <h2 class="text-lg font-bold">{t(lang, "mod.reports")} ({rows.length})</h2>
       <ul class={card}>
-        {rows.map(({ r, page, isFirst }) => (
+        {rows.map(({ r, page, isFirst, removable }) => (
           <li class="p-5 space-y-2">
             <p class="text-sm text-muted">
               {t(lang, "mod.reportedBy", { name: r.reporter.username })} · {timeAgo(lang, r.createdAt)}
@@ -76,7 +82,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
               <a href={`/forum/t/${r.post.threadId}?page=${page}#post-${r.postId}`} class={btn}>{t(lang, "mod.viewPost")}</a>
               {[
                 ...(isFirst
-                  ? [{ a: "report-delete-thread", label: "mod.deleteThread", warn: "mod.deleteThread.confirm" }]
+                  ? removable ? [{ a: "report-delete-thread", label: "mod.deleteThread", warn: "mod.deleteThread.confirm" }] : []
                   : r.post.deletedAt
                     ? []
                     : [{ a: "report-delete-post", label: "mod.deletePost", warn: "forum.deletePost" }]),
@@ -125,6 +131,22 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
           </li>
         ))}
         {pending.length === 0 && <li class="px-5 py-4 text-muted">{t(lang, "mod.servers.empty")}</li>}
+      </ul>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold">{t(lang, "mod.edits")} ({edits.length})</h2>
+      <ul class={card}>
+        {edits.map((s) => (
+          <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <span>
+              <a href={`/forum/servers/${s.id}`} class="font-semibold hover:underline">{s.name}</a>
+              <span class="ml-2 text-sm text-muted">{t(lang, "forum.by")} <a href={`/forum/u/${s.owner.id}`} class="hover:text-foreground">{s.owner.username}</a> · {timeAgo(lang, s.editPendingAt!)}</span>
+            </span>
+            <a href={`/forum/servers/${s.id}`} class={btn}>{t(lang, "mod.edits.review")}</a>
+          </li>
+        ))}
+        {edits.length === 0 && <li class="px-5 py-4 text-muted">{t(lang, "mod.edits.empty")}</li>}
       </ul>
     </section>
 

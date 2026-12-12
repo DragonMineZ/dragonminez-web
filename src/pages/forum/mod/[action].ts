@@ -1,11 +1,13 @@
-// Staff POST handlers: approve, reject, report-resolve, report-dismiss, report-delete-post, report-delete-thread, ban, unban.
+// Staff POST handlers: approve, reject, edit-approve, edit-reject, feature, report-resolve, report-dismiss, report-delete-post,
+// report-delete-thread, ban, unban, and the role-* handlers (admins).
 // Every form carries `back`. Claims are first-wins: `updateMany` on the old status, and only a count of 1 acts.
 import type { APIRoute } from "astro";
-import { isAdmin, isStaff, rateLimit, requireUser } from "@/lib/forum/guard.ts";
+import { canRemoveThread, isAdmin, isStaff, rateLimit, requireUser } from "@/lib/forum/guard.ts";
 import { notify } from "@/lib/forum/notify.ts";
 import { prisma } from "@/lib/prisma.ts";
 import { rejectSchema, roleSchema } from "@/lib/forum/schemas.ts";
 import { safeNext } from "@/lib/forum/redirect.ts";
+import { claimServerEdit, readPendingEdit, writeServerListing } from "@/lib/forum/servers.ts";
 
 const go = (to: string) => new Response(null, { status: 303, headers: { Location: to } });
 
@@ -67,13 +69,16 @@ export const POST: APIRoute = async (context) => {
   if (action === "approve" || action === "reject") {
     const server = await prisma.server.findUnique({ where: { id: id("serverId") } });
     if (!server) return new Response("Not found", { status: 404 });
-    let data: { status: string; rejectReason?: string } = { status: "approved" };
+    let data: { status: string; rejectReason?: string; bumpedAt?: Date } = { status: "approved", bumpedAt: new Date() };
     if (action === "reject") {
       const parsed = rejectSchema.safeParse({ reason: str("reason") });
       if (!parsed.success) return to({ err: "reason" });
       data = { status: "rejected", rejectReason: parsed.data.reason };
     }
     const claimed = await prisma.server.updateMany({ where: { id: server.id, status: "pending" }, data });
+    if (claimed.count === 1 && action === "approve") {
+      await prisma.thread.update({ where: { id: server.threadId }, data: { lastPostAt: new Date() } });
+    }
     if (claimed.count === 1) {
       await notify({
         userId: server.ownerId,
@@ -86,9 +91,38 @@ export const POST: APIRoute = async (context) => {
     return to();
   }
 
+  // An owner's change to an approved listing: approving applies it and bumps the listing to the top.
+  if (action === "edit-approve" || action === "edit-reject") {
+    const server = await prisma.server.findUnique({ where: { id: id("serverId") } });
+    if (!server) return new Response("Not found", { status: 404 });
+    if (action === "edit-reject") {
+      const parsed = rejectSchema.safeParse({ reason: str("reason") });
+      if (!parsed.success) return to({ err: "reason" });
+      if (!(await claimServerEdit(server, { editRejectReason: parsed.data.reason }))) return to();
+    } else {
+      const change = readPendingEdit(server.pendingEdit);
+      if (!(await claimServerEdit(server))) return to();
+      if (change) await writeServerListing(server, change, { editRejectReason: null }, true);
+    }
+    await notify({
+      userId: server.ownerId,
+      actorId: user.id,
+      type: action === "edit-approve" ? "server_edit_approved" : "server_edit_rejected",
+      threadId: server.threadId,
+      serverId: server.id,
+    });
+    return to();
+  }
+
+  if (action === "feature") {
+    const featured = await prisma.server.updateMany({ where: { id: id("serverId"), status: "approved" }, data: { featured: str("value") === "1" } });
+    return featured.count ? to() : new Response("Not found", { status: 404 });
+  }
+
   if (action === "report-resolve" || action === "report-dismiss" || action === "report-delete-post" || action === "report-delete-thread") {
-    const report = await prisma.report.findUnique({ where: { id: id("reportId") }, include: { post: true } });
+    const report = await prisma.report.findUnique({ where: { id: id("reportId") }, include: { post: { include: { thread: { include: { category: true } } } } } });
     if (!report) return new Response("Not found", { status: 404 });
+    if (action === "report-delete-thread" && !canRemoveThread(report.post.thread.category, user)) return to({ err: "admin" });
     const deleting = action === "report-delete-post" || action === "report-delete-thread";
     if (action === "report-delete-post") {
       const first = await prisma.post.findFirst({ where: { threadId: report.post.threadId }, orderBy: { id: "asc" }, select: { id: true } });

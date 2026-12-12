@@ -2,7 +2,7 @@
 // The forum never keeps its own session: Clerk says who is logged in, Discord decides who is staff.
 import type { APIContext } from "astro";
 import { prisma } from "../prisma";
-import { discordIdOf, discordLevel } from "../discord/moderation";
+import { discordIdOf, discordAccess } from "../discord/moderation";
 import { roleOf } from "./access";
 
 export type ForumUser = {
@@ -11,17 +11,19 @@ export type ForumUser = {
   avatarUrl: string | null;
   role: "member" | "mod" | "admin";
   banned: boolean;
+  earlyAccess: boolean;
 };
 
 /** How long a ForumUser row is trusted before username, avatar and staff role are read again. */
 const SYNC_MS = 5 * 60_000;
 
-const toUser = (row: { id: number; username: string; avatarUrl: string | null; role: string; bannedAt: Date | null }): ForumUser => ({
+const toUser = (row: { id: number; username: string; avatarUrl: string | null; role: string; bannedAt: Date | null; earlyAccess: boolean }): ForumUser => ({
   id: row.id,
   username: row.username,
   avatarUrl: row.avatarUrl,
   role: row.role === "admin" || row.role === "mod" ? row.role : "member",
   banned: row.bannedAt !== null,
+  earlyAccess: row.earlyAccess,
 });
 
 /** Local development only: `?as=member|mod|admin` on /forum/dev sets a cookie that logs in a fake user (no Clerk needed). */
@@ -57,13 +59,14 @@ export async function loadForumUser(context: Pick<APIContext, "locals" | "reques
       const web = await prisma.user.findUnique({ where: { clerk_id: userId }, select: { username: true, avatar_url: true } });
       const username = web?.username || clerkUser.username || clerkUser.firstName || `user_${userId.slice(-8)}`;
       const avatarUrl = web?.avatar_url || clerkUser.imageUrl || null;
-      const level = discordId ? await discordLevel(discordId) : null;
-      // Discord could not be asked: keep the role this person already had instead of demoting staff for a few minutes.
-      const role = level === undefined && row ? row.role : roleOf(discordId, level ?? null, process.env.ADMIN_DISCORD_IDS);
+      const access = discordId ? await discordAccess(discordId) : { level: null, early: false };
+      // Discord could not be asked: keep what this person already had instead of locking them out for a few minutes.
+      const role = access === undefined && row ? row.role : roleOf(discordId, access?.level ?? null, process.env.ADMIN_DISCORD_IDS);
+      const earlyAccess = access === undefined ? (row?.earlyAccess ?? false) : access.early;
       row = await prisma.forumUser.upsert({
         where: { clerkId: userId },
-        update: { discordId, username, avatarUrl, role, syncedAt: new Date() },
-        create: { clerkId: userId, discordId, username, avatarUrl, role },
+        update: { discordId, username, avatarUrl, role, earlyAccess, syncedAt: new Date() },
+        create: { clerkId: userId, discordId, username, avatarUrl, role, earlyAccess },
       });
     }
   } catch (err) {

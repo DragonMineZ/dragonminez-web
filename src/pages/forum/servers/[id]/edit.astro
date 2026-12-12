@@ -1,0 +1,57 @@
+---
+// The owner edits their listing. A listing that is not approved yet changes right away (a rejected one goes back to the
+// queue); an approved one keeps showing the old text until staff approve the change, which also bumps it to the top.
+import Layout from "@/layouts/ForumLayout.astro";
+import ServerForm from "@/components/forum/ServerForm.astro";
+import { prisma } from "@/lib/prisma.ts";
+import { getLang, t } from "@/lib/forum/i18n/index.ts";
+import { rateLimit, requireUser } from "@/lib/forum/guard.ts";
+import { serverSchema } from "@/lib/forum/schemas.ts";
+import { queueServerEdit, readPendingEdit, writeServerListing } from "@/lib/forum/servers.ts";
+
+const lang = getLang(Astro.request);
+const id = /^\d{1,9}$/.test(Astro.params.id ?? "") ? Number(Astro.params.id) : 0;
+const server = id ? await prisma.server.findUnique({ where: { id } }) : null;
+if (!server) return Astro.rewrite("/404");
+const user = requireUser(Astro);
+if (user instanceof Response) return user;
+if (user.id !== server.ownerId) return new Response("Forbidden", { status: 403 });
+
+const current = readPendingEdit(server.pendingEdit) ?? server;
+let error = "";
+let values = {
+  name: current.name,
+  address: current.address,
+  language: current.language,
+  languageOther: current.languageOther ?? "",
+  description: current.description,
+  discordInvite: current.discordInvite ?? "",
+};
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const str = (k: string) => String(form.get(k) ?? "");
+  values = { name: str("name"), address: str("address"), language: str("language"), languageOther: str("languageOther"), description: str("description"), discordInvite: str("discordInvite") };
+  const parsed = serverSchema.safeParse(values);
+  if (!parsed.success) {
+    error = t(lang, `servers.err.${parsed.error.issues[0].path[0]}`);
+  } else if (!rateLimit(`server-edit:${user.id}`, 10, 60 * 60_000)) {
+    error = t(lang, "servers.err.rate");
+  } else {
+    if (server.status === "approved") await queueServerEdit(server.id, parsed.data);
+    else await writeServerListing(server, parsed.data, { status: "pending", rejectReason: null });
+    return Astro.redirect(`/forum/servers/${server.id}`, 303);
+  }
+}
+---
+
+<Layout title={t(lang, "servers.edit.title")} noindex>
+  <div class="container-base max-w-3xl space-y-4">
+    <nav class="text-sm text-muted flex gap-x-2">
+      <a href="/forum/servers" class="hover:text-foreground">{t(lang, "servers.title")}</a><span>/</span>
+      <a href={`/forum/servers/${server.id}`} class="hover:text-foreground">{server.name}</a>
+    </nav>
+    <h1 class="text-2xl font-bold">{t(lang, "servers.edit.title")}</h1>
+    <p class="text-muted">{t(lang, server.status === "approved" ? "servers.edit.note" : "servers.edit.noteUnapproved")}</p>
+    <ServerForm values={values} error={error} submit={t(lang, server.status === "approved" ? "servers.edit.submit" : "forum.save")} />
+  </div>
+</Layout>

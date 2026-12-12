@@ -1,6 +1,17 @@
 // Pure helpers shared by pages: search query cleanup and where a post lives. No imports, so tests can load it.
 export const PAGE_SIZE = 20;
 
+/** Material Symbols icon of each subforum, by slug. */
+export const CATEGORY_ICONS: Record<string, string> = {
+  announcements: "campaign",
+  servers: "dns",
+  guides: "menu_book",
+  general: "forum",
+  feedback: "rate_review",
+  showcase: "photo_camera",
+  addons: "extension",
+};
+
 /** The trimmed search query, or null when it is not 2 to 80 characters. */
 export function normalizeQuery(raw: string | null | undefined): string | null {
   const q = (raw ?? "").trim();
@@ -25,7 +36,7 @@ export function notificationHref(
   n: Target,
   found: { thread: boolean; server: boolean; page: number },
 ): string | null {
-  if (n.type === "server_approved" || n.type === "server_rejected") {
+  if (n.type.startsWith("server_")) {
     return n.serverId && found.server ? `/forum/servers/${n.serverId}` : null;
   }
   if (!n.threadId || !found.thread) return null;

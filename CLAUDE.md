@@ -23,7 +23,7 @@ Keep this file and `docs/` true: when infrastructure, the layout or a rule below
 - Every write handler checks login, ban, role, zod validation (`src/lib/forum/schemas.ts`) and the rate limit on the server.
 - Forum UI strings go through `t()` (`src/lib/forum/i18n/{en,es,pt}.ts`): en, es (Latin American), pt (Brazilian). Site-wide header and page strings live in `src/i18n/translations/{en,es,pt}.ts` and are applied client-side through `data-i18n`, which replaces an element's whole text, so wrap the text in its own `<span>`.
 - `/forum/dev` (fake login) must stay unreachable in production builds.
-- The forum is staff-only until `FORUM_PUBLIC=1` (`src/lib/forum/access.ts`). Keep that lock when changing forum pages: the middleware rewrites every other forum URL to `/forum/locked` for non-staff and answers `/api/forum/*` with 403.
+- The forum is for staff and early access (Patreon supporters, beta testers) until `FORUM_PUBLIC=1` (`src/lib/forum/access.ts`). Keep that lock when changing forum pages: the middleware rewrites every other forum URL to `/forum/locked` for everyone else and answers `/api/forum/*` with 403.
 
 ## Layout
 
@@ -36,8 +36,8 @@ Keep this file and `docs/` true: when infrastructure, the layout or a rule below
 ## Runtime and environment
 
 - Astro inlines `import.meta.env` private variables at build time, so secrets must not depend on them. `withRuntimeEnv` in the middleware copies `process.env` into `locals.runtime.env` so Clerk reads its keys at runtime. Only `PUBLIC_CLERK_PUBLISHABLE_KEY` and `PUBLIC_APP_URL` are baked into the image (build args from GitHub secrets).
-- Runtime variables (in `/opt/dragonminez-web/.env`, listed in `docs/deploy.md`): `DATABASE_URL`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_MODERATOR_ROLES`, `ADMIN_DISCORD_IDS`, `FORUM_PUBLIC`, `WEB_IMAGE`, `WEB_TRAEFIK`. `docker-compose.yml` refuses to start without the required ones.
-- Staff: server owner and anyone with an Administrator role are forum admins; roles in `DISCORD_MODERATOR_ROLES` (default: the staff role ids `1341596685339725885,1286814599215317034`) are moderators; `ADMIN_DISCORD_IDS` are always admins. The forum profile is synced from Clerk with a 5-minute TTL.
+- Runtime variables (in `/opt/dragonminez-web/.env`, listed in `docs/deploy.md`): `DATABASE_URL`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_MODERATOR_ROLES`, `DISCORD_EARLY_ACCESS_ROLES`, `ADMIN_DISCORD_IDS`, `FORUM_PUBLIC`, `WEB_IMAGE`, `WEB_TRAEFIK`. `docker-compose.yml` refuses to start without the required ones.
+- Staff: server owner and anyone with an Administrator role are forum admins; roles in `DISCORD_MODERATOR_ROLES` (default: the staff role id `1341596685339725885`) are moderators; `ADMIN_DISCORD_IDS` are always admins. `DISCORD_EARLY_ACCESS_ROLES` (default: Patreon Benefactor, Contributor, Supporter and the beta tester role `1286814599215317034`, which is not staff) may enter while the forum is locked. The forum profile is synced from Clerk with a 5-minute TTL.
 
 ## Database
 

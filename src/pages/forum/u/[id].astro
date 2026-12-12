@@ -19,7 +19,7 @@ const [posts, likes, threads, servers] = await Promise.all([
   prisma.post.count({ where: { authorId: id, deletedAt: null } }),
   prisma.forumLike.count({ where: { post: { authorId: id, deletedAt: null } } }),
   prisma.thread.findMany({
-    where: { authorId: id, ...(!seesAll && { OR: [{ server: { is: null } }, { server: { is: { status: "approved" } } }] }) },
+    where: { authorId: id, ...(!staff && { archived: false }), ...(!seesAll && { OR: [{ server: { is: null } }, { server: { is: { status: "approved" } } }] }) },
     orderBy: { createdAt: "desc" },
     take: 10,
     include: { category: { select: { slug: true } } },

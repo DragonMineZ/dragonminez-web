@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { canStartThread, rateLimit, requireUser } from "@/lib/forum/guard.ts";
 import { announcementSchema, TAGS, threadSchema } from "@/lib/forum/schemas.ts";
+import { CATEGORY_ICONS } from "@/lib/forum/links.ts";
 
 const lang = getLang(Astro.request);
 const category = await prisma.forumCategory.findUnique({ where: { slug: Astro.params.slug ?? "" } });
@@ -49,7 +50,6 @@ if (Astro.request.method === "POST") {
   }
 }
 const name = t(lang, `cat.${category.slug}.name`);
-const icons: Record<string, string> = { announcements: "campaign", guides: "menu_book", suggestions: "lightbulb", general: "forum", help: "help", showcase: "photo_camera", addons: "extension" };
 ---
 
 <Layout title={t(lang, "forum.newThread.title", { category: name })} noindex>
@@ -63,8 +63,8 @@ const icons: Record<string, string> = { announcements: "campaign", guides: "menu
     ) : (
       <ThreadForm
         heading={t(lang, "forum.newThread.title", { category: name })}
-        sub={t(lang, blog ? "compose.sub.news" : category.kind === "suggestions" ? "compose.sub.suggestion" : "compose.sub.thread")}
-        icon={icons[category.slug] ?? "chat"}
+        sub={t(lang, blog ? "compose.sub.news" : "compose.sub.thread")}
+        icon={CATEGORY_ICONS[category.slug] ?? "chat"}
         blog={blog}
         values={values}
         tags={blog ? undefined : tags}

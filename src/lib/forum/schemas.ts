@@ -4,7 +4,7 @@ import { z } from "zod";
 const body = z.string().trim().min(1).max(5000);
 
 // Thread tags: a fixed list (labels are `tag.<name>` in the i18n files), up to 3 per thread, picked when posting.
-export const TAGS = ["question", "crash", "performance", "compatibility", "multiplayer", "races", "transformations", "skills", "addons", "art"] as const;
+export const TAGS = ["multiplayer", "races", "transformations", "skills", "addons", "art"] as const;
 const tags = z.array(z.enum(TAGS)).max(3).default([]).transform((v) => [...new Set(v)]);
 
 export const threadSchema = z.object({

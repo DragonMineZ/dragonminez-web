@@ -72,6 +72,7 @@ model ForumUser {
   avatarUrl      String?
   role           String         @default("member") // member | mod | admin
   bannedAt       DateTime?
+  earlyAccess    Boolean        @default(false) // a DISCORD_EARLY_ACCESS_ROLES role: may enter while the forum is locked
   createdAt      DateTime       @default(now())
   threads        Thread[]
   posts          Post[]
@@ -91,7 +92,7 @@ model ForumCategory {
   slug      String   @unique
   position  Int
   postRole  String   @default("member") // who can start threads: member | staff | admin
-  kind      String   @default("discussion") // discussion | servers | suggestions | help
+  kind      String   @default("discussion") // discussion | servers
   threads   Thread[]
 
   @@map("forum_category")
@@ -105,8 +106,6 @@ model Thread {
   subtitle   String? // announcements: blog look
   cover      String? // announcements: banner image (https)
   image      String? // announcements: second image under the text (https)
-  status     String   @default("open") // suggestions: see src/lib/forum/status.ts
-  votes      Int      @default(0) // likes on the opening post (suggestions are sorted by it)
   pinned     Boolean  @default(false)
   locked     Boolean  @default(false)
   archived   Boolean  @default(false) // no-reply categories: hidden from lists, link still works
@@ -114,7 +113,6 @@ model Thread {
   lastPostAt DateTime @default(now())
   replyCount Int      @default(0)
   tags       String[] @default([]) // see TAGS in src/lib/forum/schemas.ts
-  solutionId Int? // help threads: the reply marked as the answer (plain id, no relation)
   category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   author     ForumUser     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   posts      Post[]
@@ -161,7 +159,7 @@ model Notification {
   id        Int       @id @default(autoincrement())
   userId    Int
   actorId   Int?
-  type      String // reply | like | server_approved | server_rejected
+  type      String // reply | like | server_approved | server_rejected | server_edit_approved | server_edit_rejected
   threadId  Int?
   postId    Int?
   serverId  Int?
@@ -205,11 +203,16 @@ model Server {
   discordInvite String?
   status        String   @default("pending") // pending | approved | rejected
   rejectReason  String?
+  featured      Boolean  @default(false) // staff pick: shown first on /forum/servers
+  bumpedAt      DateTime @default(now()) // list order: set when the listing or an edit is approved
+  pendingEdit   Json? // owner changes to an approved listing, waiting for staff (serverSchema output)
+  editPendingAt DateTime?
+  editRejectReason String?
   createdAt     DateTime @default(now())
   owner         ForumUser     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   thread        Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
-  @@index([status, createdAt])
+  @@index([status, bumpedAt])
   @@index([ownerId])
 
   @@map("forum_server")

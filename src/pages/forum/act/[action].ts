@@ -1,12 +1,11 @@
 // POST handlers for posts and thread controls. Every form carries `back` (the page it came from).
 import type { APIRoute } from "astro";
-import { allowsReplies, canSeeThread, isStaff, rateLimit, requireUser } from "@/lib/forum/guard.ts";
+import { allowsReplies, canRemoveThread, canSeeThread, isStaff, rateLimit, requireUser } from "@/lib/forum/guard.ts";
 import { notify } from "@/lib/forum/notify.ts";
 import { prisma } from "@/lib/prisma.ts";
 import { replySchema, reportSchema } from "@/lib/forum/schemas.ts";
 import { postPage } from "@/lib/forum/links.ts";
 import { safeNext } from "@/lib/forum/redirect.ts";
-import { isStatus } from "@/lib/forum/status.ts";
 
 const EDIT_WINDOW_MS = 30 * 60 * 1000;
 
@@ -38,21 +37,13 @@ export const POST: APIRoute = async (context) => {
     if (!staff) return forbidden();
     const thread = await prisma.thread.findUnique({ where: { id: id("threadId") }, include: { category: true } });
     if (!thread) return new Response("Not found", { status: 404 });
+    if ((action === "delete-thread" || action === "archive") && !canRemoveThread(thread.category, user)) return forbidden();
     if (action === "delete-thread") {
       await prisma.thread.delete({ where: { id: thread.id } });
       return go(thread.category.kind === "servers" ? "/forum/servers" : `/forum/c/${thread.category.slug}`);
     }
     const on = str("value") === "1";
     await prisma.thread.update({ where: { id: thread.id }, data: { [action === "pin" ? "pinned" : action === "lock" ? "locked" : "archived"]: on } });
-    return to();
-  }
-
-  if (action === "status") {
-    if (!staff) return forbidden();
-    const thread = await prisma.thread.findUnique({ where: { id: id("threadId") }, include: { category: true } });
-    if (!thread) return new Response("Not found", { status: 404 });
-    if (!isStatus(thread.category.kind, str("value"))) return new Response("Bad request", { status: 400 });
-    await prisma.thread.update({ where: { id: thread.id }, data: { status: str("value") } });
     return to();
   }
 
@@ -93,11 +84,6 @@ export const POST: APIRoute = async (context) => {
     if (post.authorId === user.id || post.deletedAt) return keepPage({ err: "like" });
     if (!rateLimit(`like:${user.id}`, 30, 60_000)) return keepPage({ err: "rate" });
     const removed = await prisma.forumLike.deleteMany({ where: { userId: user.id, postId: post.id } });
-    // Likes on the opening post are the thread's votes (suggestions are sorted by them).
-    const opening = await prisma.post.findFirst({ where: { threadId: post.threadId }, orderBy: { id: "asc" }, select: { id: true } });
-    if (opening?.id === post.id) {
-      await prisma.thread.update({ where: { id: post.threadId }, data: { votes: { increment: removed.count === 0 ? 1 : -1 } } });
-    }
     if (removed.count === 0) {
       await prisma.forumLike.create({ data: { userId: user.id, postId: post.id } }).catch(() => {});
       const earlier = await prisma.notification.findFirst({
@@ -120,21 +106,11 @@ export const POST: APIRoute = async (context) => {
     return keepPage({ msg: made ? "reported" : "already" });
   }
 
-  // Help threads: the author or staff mark one reply as the answer (value 1) or clear it (value 0).
-  if (action === "solve") {
-    if (post.thread.category.kind !== "help" || post.deletedAt || (post.thread.authorId !== user.id && !staff)) return forbidden();
-    const first = await prisma.post.findFirst({ where: { threadId: post.threadId }, orderBy: { id: "asc" }, select: { id: true } });
-    if (first?.id === post.id) return forbidden();
-    await prisma.thread.update({ where: { id: post.threadId }, data: { solutionId: str("value") === "1" ? post.id : null } });
-    return keepPage();
-  }
-
   if (action === "delete-post") {
     if (!staff) return forbidden();
     const first = await prisma.post.findFirst({ where: { threadId: post.threadId }, orderBy: { id: "asc" }, select: { id: true } });
     if (first?.id === post.id) return keepPage({ err: "first" });
     await prisma.post.update({ where: { id: post.id }, data: { deletedAt: post.deletedAt ?? new Date() } });
-    if (post.thread.solutionId === post.id) await prisma.thread.update({ where: { id: post.threadId }, data: { solutionId: null } });
     return keepPage();
   }
 

@@ -19,9 +19,12 @@ test("only the holding page and the login page are open while locked", () => {
   }
 });
 
-test("only a logged-in, not banned moderator or admin may enter", () => {
+test("only a logged-in, not banned moderator, admin or early access member may enter", () => {
   assert.equal(mayEnter(null), false);
   assert.equal(mayEnter({ role: "member", banned: false }), false);
+  assert.equal(mayEnter({ role: "member", banned: false, earlyAccess: false }), false);
+  assert.equal(mayEnter({ role: "member", banned: false, earlyAccess: true }), true, "Patreon or beta tester");
+  assert.equal(mayEnter({ role: "member", banned: true, earlyAccess: true }), false, "banned early access");
   assert.equal(mayEnter({ role: "mod", banned: false }), true);
   assert.equal(mayEnter({ role: "admin", banned: false }), true);
   assert.equal(mayEnter({ role: "admin", banned: true }), false);

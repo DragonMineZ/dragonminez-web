@@ -2,9 +2,11 @@
 
 The community forum lives inside the website at `/forum`. It shares the website's header, footer, theme, language switch, login (Clerk with Discord) and database. There is no separate service.
 
-- Categories: Announcements (admins post), Community Servers, Guides (staff post), Suggestions (votes and status), General, Help (marked solutions), Showcase, Addons. Bug reports go to the Notion tracker form, not the forum (Bug-reports dropped 2026-12-06 by `20261206000000_forum_archive_no_bug_reports`, only if empty). Announcements and guides take no replies: staff get Pin, Archive (hidden from the lists, link still works, staff still see it) and Delete instead of Lock.
+- Categories: Announcements (admins post, no comments), Community Servers, Guides (staff post, no comments), General, Feedback, Showcase, Addons. Feedback is for how the mod plays (balance, difficulty, progression), not for bug reports or new feature requests; it has no votes. Suggestions and Help were merged into Feedback on 2026-12-10 by `20261210000000_forum_feedback` (their threads moved, nothing deleted), and their status, vote and solution features were removed (the old `status`, `votes` and `solutionId` columns stay in `forum_thread` unused, so a rollback still runs; drop them later). Bug reports go to the Notion tracker form, not the forum (Bug-reports dropped 2026-12-06 by `20261206000000_forum_archive_no_bug_reports`, only if empty). Tags (General, Feedback, Showcase, Addons, Guides): multiplayer, races, transformations, skills, addons, art.
+- Announcements and guides: staff get Pin, Archive (hidden from lists and search, link still works, staff still see it) and Delete instead of Lock. Only admins archive, delete or edit announcements; any moderator edits a guide (title, text, tags) at any time from its Edit button. Everyone else edits their own posts for 30 minutes.
+- Community Servers: staff approve each listing. The owner edits it from the listing page; while it is not approved the change applies at once (a rejected listing goes back to the queue), once approved the change waits in the staff queue ("Listing changes") and the old text stays public. Approving a listing or a change bumps it to the top. Staff can Feature approved listings: they show in their own section above the rest.
 - Members log in with the website's Discord login. Staff are decided by Discord roles (see below).
-- Until `FORUM_PUBLIC=1` is set, only staff can open the forum. Everyone else sees a "The forum isn't open yet" page.
+- Until `FORUM_PUBLIC=1` is set, only staff and early access (Discord roles in `DISCORD_EARLY_ACCESS_ROLES`: the Patreon Benefactor, Contributor and Supporter roles and the beta tester role) can open the forum. Everyone else sees a "The forum is in private beta" page with a Patreon link.
 
 ## Environment variables
 
@@ -18,12 +20,13 @@ The forum needs no new Discord app and no new login keys: it uses the ones the w
 | `PUBLIC_APP_URL` | login | Already set (`https://dragonminez.com`). |
 | `DISCORD_TOKEN` | staff check | Bot token of the bot that is in the DragonMineZ server. Already used by the HairSalon moderation. Runtime variable. |
 | `DISCORD_GUILD_ID` | staff check | Optional: defaults to the DragonMineZ server. |
-| `DISCORD_MODERATOR_ROLES` | staff check | Comma list of Discord role names or ids that count as forum moderators, default `1341596685339725885,1286814599215317034` (the staff roles). This is the same list the HairSalon uses for moderation. |
+| `DISCORD_MODERATOR_ROLES` | staff check | Comma list of Discord role names or ids that count as forum moderators, default `1341596685339725885` (the staff role). This is the same list the HairSalon uses for moderation. The beta tester role `1286814599215317034` was removed from it on 2026-12-11: testers are members. |
+| `DISCORD_EARLY_ACCESS_ROLES` | early access | Comma list of role names or ids that may enter while the forum is locked, default `1287877305259130900,1287877272224665640,1287877189915906058,1286814599215317034` (Patreon Benefactor, Contributor, Supporter, beta tester). Patreon's Discord integration hands out the Patreon roles. Checked with the same bot token, refreshed with the profile (5 minutes). |
 | `ADMIN_DISCORD_IDS` | break-glass | Comma list of Discord user ids that are always forum admins, even if Discord cannot be reached or `DISCORD_TOKEN` is missing. Set it to your own id for the first deploy. |
-| `FORUM_PUBLIC` | opening the forum | New. Leave it unset (or anything but `1`) while the forum is staff-only. Set it to `1` to open the forum to everyone. |
+| `FORUM_PUBLIC` | opening the forum | Leave it unset (or anything but `1`) while the forum is for staff and early access only. Set it to `1` to open the forum to everyone. |
 | `FORUM_DEV_LOGIN` | local development | Never set it on the server. It only works under `astro dev` and is ignored in production builds. |
 
-Who is staff: the server owner and anyone with a role that has the Administrator permission are **forum admins** (they post announcements, edit them and manage roles). Anyone with a role in `DISCORD_MODERATOR_ROLES` is a **moderator** (pin, lock, delete, statuses, reports, servers, bans, Guides). Everyone else is a member. While the forum is locked, admins and moderators are the only ones who can enter.
+Who is staff: the server owner and anyone with a role that has the Administrator permission are **forum admins** (they post, edit, archive and delete announcements and manage roles). Anyone with a role in `DISCORD_MODERATOR_ROLES` is a **moderator** (pin, lock, delete, reports, servers and listing changes, featuring, bans, Guides). Everyone else is a member. While the forum is locked, admins, moderators and early access members are the only ones who can enter.
 
 How to get a Discord user id (only for `ADMIN_DISCORD_IDS`): Discord settings, Advanced, turn on Developer Mode, then right-click the person and choose Copy User ID.
 

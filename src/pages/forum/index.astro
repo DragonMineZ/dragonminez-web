@@ -2,25 +2,16 @@
 import Layout from "@/layouts/ForumLayout.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
+import { CATEGORY_ICONS as icons } from "@/lib/forum/links.ts";
 
 const lang = getLang(Astro.request);
 
-const icons: Record<string, string> = {
-  announcements: "campaign",
-  servers: "dns",
-  guides: "menu_book",
-  suggestions: "lightbulb",
-  general: "forum",
-  help: "help",
-  showcase: "photo_camera",
-  addons: "extension",
-};
 
 // Two columns of groups, each with its subforums (Discord feedback: easier to scan than one long list).
 // ponytail: a new category shows up only once its slug is added here.
 const GROUPS = [
-  { key: "official", slugs: ["announcements", "guides", "suggestions"] },
-  { key: "community", slugs: ["general", "help", "showcase", "addons", "servers"] },
+  { key: "official", slugs: ["announcements", "guides"] },
+  { key: "community", slugs: ["general", "feedback", "showcase", "addons", "servers"] },
 ];
 
 // Archived threads and threads of servers that are not approved yet stay out of the public lists.

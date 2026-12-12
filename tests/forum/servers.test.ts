@@ -65,13 +65,16 @@ test("role schema", async () => {
   assert.equal(roleSchema.safeParse({ name: "B", color: "#22c55e" }).success, false);
 });
 
-test("status values per kind, and who can start threads", async () => {
-  const { isStatus } = await import("../../src/lib/forum/status.ts");
+test("a listing change survives its JSON round trip (pendingEdit is parsed again on approve)", () => {
+  for (const input of [{ ...base, discordInvite: "https://discord.gg/abc" }, { ...base, language: "other", languageOther: "Français" }, base]) {
+    const stored = JSON.parse(JSON.stringify(serverSchema.parse(input)));
+    assert.deepEqual(serverSchema.parse(stored), serverSchema.parse(input));
+  }
+  assert.equal(serverSchema.safeParse({ ...base, address: "http://evil" }).success, false, "a tampered change is refused");
+});
+
+test("who can start threads", async () => {
   const { canStartThread } = await import("../../src/lib/forum/guard.ts");
-  assert.equal(isStatus("suggestions", "planned"), true);
-  assert.equal(isStatus("suggestions", "fixed"), false);
-  assert.equal(isStatus("bugs", "wontfix"), false);
-  assert.equal(isStatus("discussion", "open"), false);
   const member = { role: "member" }, mod = { role: "mod" }, admin = { role: "admin" };
   assert.deepEqual([member, mod, admin].map((u) => canStartThread({ postRole: "admin" }, u)), [false, false, true]);
   assert.deepEqual([member, mod, admin].map((u) => canStartThread({ postRole: "staff" }, u)), [false, true, true]);

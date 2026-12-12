@@ -3,7 +3,7 @@ import Layout from "@/layouts/ForumLayout.astro";
 import Pagination from "@/components/forum/Pagination.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
-import { rateLimit } from "@/lib/forum/guard.ts";
+import { isStaff, rateLimit } from "@/lib/forum/guard.ts";
 import { likeEscape, normalizeQuery, PAGE_SIZE } from "@/lib/forum/links.ts";
 import { excerpt } from "@/lib/forum/text.ts";
 
@@ -19,7 +19,8 @@ if (limited) Astro.response.status = 429;
 
 const match = q ? { contains: likeEscape(q), mode: "insensitive" as const } : null;
 const where = {
-  // Pending and rejected servers stay out of search for everyone (staff have /mod).
+  // Pending and rejected servers stay out of search for everyone (staff have /mod); archived threads for all but staff.
+  ...(!isStaff(user) && { archived: false }),
   AND: [
     { OR: [{ title: match ?? "" }, { posts: { some: { body: match ?? "", deletedAt: null } } }] },
     { OR: [{ server: { is: null } }, { server: { is: { status: "approved" } } }] },

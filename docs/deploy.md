@@ -33,9 +33,10 @@ Everything that decides how the site runs is in this repository: `Dockerfile`, `
 | `PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SIGNING_SECRET`, `PUBLIC_APP_URL` | yes | Same values the site already uses. |
 | `DISCORD_TOKEN` | for staff | Bot token. Without it nobody counts as staff and the locked forum stays closed except to `ADMIN_DISCORD_IDS`. |
 | `DISCORD_GUILD_ID` | no | Defaults to the DragonMineZ server. |
-| `DISCORD_MODERATOR_ROLES` | no | Defaults to the two staff role ids `1341596685339725885,1286814599215317034`. Comma list of role names or ids. |
+| `DISCORD_MODERATOR_ROLES` | no | Defaults to the staff role id `1341596685339725885`. Comma list of role names or ids. |
+| `DISCORD_EARLY_ACCESS_ROLES` | no | Who may enter while the forum is locked. Defaults to the Patreon Benefactor, Contributor and Supporter roles and the beta tester role: `1287877305259130900,1287877272224665640,1287877189915906058,1286814599215317034`. Comma list of role names or ids. |
 | `ADMIN_DISCORD_IDS` | no | Break-glass admins by Discord user id. |
-| `FORUM_PUBLIC` | no | Leave unset to keep the forum staff-only; `1` opens it. |
+| `FORUM_PUBLIC` | no | Leave unset to keep the forum for staff and early access only; `1` opens it. |
 | `WEB_IMAGE` | no | Pin an exact build, for example `ghcr.io/dragonminez/dragonminez-web:<commit sha>`. Unset follows `main`. |
 | `WEB_TRAEFIK` | no | Set to `false` for a first start that must not take traffic (see below). Unset means Traefik routes the container. |
 

@@ -1,5 +1,6 @@
 ---
-// Holding page while the forum is staff-only (see lib/forum/access.ts). The middleware rewrites every other forum URL here for non-staff.
+// Holding page while the forum is locked (see lib/forum/access.ts). The middleware rewrites every other forum URL here for
+// anyone without staff or early access.
 import { SignInButton, SignOutButton } from "@clerk/astro/components";
 import Layout from "@/layouts/ForumLayout.astro";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
@@ -7,7 +8,8 @@ import { mayEnter } from "@/lib/forum/access.ts";
 
 const lang = getLang(Astro.request);
 const user = Astro.locals.user;
-// Staff have no reason to be here.
+const patreon = "https://www.patreon.com/DragonMineZ";
+// Staff and early access have no reason to be here.
 if (mayEnter(user)) return Astro.redirect("/forum");
 Astro.response.status = 403;
 ---
@@ -24,7 +26,7 @@ Astro.response.status = 403;
         <h1 class="text-3xl font-bold sm:text-4xl">{t(lang, "locked.title")}</h1>
         <p class="mx-auto max-w-md text-muted">{t(lang, "locked.text")}</p>
         <ul class="mx-auto grid max-w-md grid-cols-1 gap-3 text-left text-sm sm:grid-cols-2">
-          {[["campaign", "locked.f1"], ["lightbulb", "locked.f2"], ["help", "locked.f3"], ["dns", "locked.f4"]].map(([icon, key]) => (
+          {[["campaign", "locked.f1"], ["rate_review", "locked.f2"], ["menu_book", "locked.f3"], ["dns", "locked.f4"]].map(([icon, key]) => (
             <li class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
               <span class="material-symbols-rounded text-xl text-[#f97316]" aria-hidden="true">{icon}</span>
               {t(lang, key)}
@@ -43,6 +45,11 @@ Astro.response.status = 403;
             {t(lang, "locked.login")}
           </SignInButton>
         )}
+        <p>
+          <a href={patreon} target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-sm font-semibold text-[#f97316] hover:underline">
+            <i class="fa-brands fa-patreon" aria-hidden="true"></i>{t(lang, "locked.patreon")}
+          </a>
+        </p>
       </div>
     </div>
   </div>

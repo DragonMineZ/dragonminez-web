@@ -13,7 +13,8 @@ const user = Astro.locals.user;
 const unread = user ? await prisma.notification.count({ where: { userId: user.id, readAt: null } }) : 0;
 // Staff see how much waits in the queue.
 const queue = isStaff(user) && !user?.banned
-  ? (await prisma.report.count({ where: { status: "open" } })) + (await prisma.server.count({ where: { status: "pending" } }))
+  ? (await prisma.report.count({ where: { status: "open" } })) +
+    (await prisma.server.count({ where: { OR: [{ status: "pending" }, { editPendingAt: { not: null } }] } }))
   : 0;
 const here = Astro.url.pathname + Astro.url.search;
 const link = "shrink-0 text-sm font-medium text-muted transition-colors hover:text-foreground";

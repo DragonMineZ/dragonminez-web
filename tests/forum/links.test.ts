@@ -35,4 +35,6 @@ test("notificationHref points at the post's page or the server, and is null for 
   const approved = { type: "server_approved", threadId: 7, postId: null, serverId: 2 };
   assert.equal(notificationHref(approved, { thread: true, server: true, page: 1 }), "/forum/servers/2");
   assert.equal(notificationHref(approved, { thread: true, server: false, page: 1 }), null);
+  const edited = { type: "server_edit_rejected", threadId: 7, postId: null, serverId: 2 };
+  assert.equal(notificationHref(edited, { thread: true, server: true, page: 1 }), "/forum/servers/2");
 });

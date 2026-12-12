@@ -13,6 +13,14 @@ export const isAdmin = (user: { role: string } | null | undefined): boolean => u
 export const canStartThread = (category: { postRole: string }, user: { role: string } | null | undefined): boolean =>
   category.postRole === "admin" ? isAdmin(user) : category.postRole === "staff" ? isStaff(user) : true;
 
+/** Deleting or archiving a thread: admins only where only admins post (announcements), otherwise staff. */
+export const canRemoveThread = (category: { postRole: string }, user: { role: string } | null | undefined): boolean =>
+  category.postRole === "admin" ? isAdmin(user) : isStaff(user);
+
+/** Staff-written categories (announcements, guides): who may post there may also edit the thread any time. */
+export const canEditThread = (category: { postRole: string }, user: { role: string } | null | undefined): boolean =>
+  category.postRole !== "member" && canStartThread(category, user);
+
 /** Announcements and guides are read-only posts: no comments. */
 export const allowsReplies = (category: { slug: string }): boolean => !["announcements", "guides"].includes(category.slug);
 

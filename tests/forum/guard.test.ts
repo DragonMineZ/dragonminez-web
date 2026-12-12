@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { safeNext } from "../../src/lib/forum/redirect.ts";
 import { roleOf } from "../../src/lib/forum/access.ts";
-import { levelOf } from "../../src/lib/discord/moderation.ts";
-import { rateLimit, isStaff } from "../../src/lib/forum/guard.ts";
+import { hasRole, levelOf } from "../../src/lib/discord/moderation.ts";
+import { canEditThread, canRemoveThread, rateLimit, isStaff } from "../../src/lib/forum/guard.ts";
 
 test("safeNext keeps same-site paths only", () => {
   assert.equal(safeNext("/forum/t/5?page=2"), "/forum/t/5?page=2");
@@ -40,6 +40,27 @@ test("levelOf: owner and Administrator permission are admin, DISCORD_MODERATOR_R
   assert.equal(levelOf("5", ["4"], guild, ["4"]), "mod", "role id");
   assert.equal(levelOf("5", ["1", "4"], guild, ["moderator"]), null, "plain member");
   assert.equal(levelOf("5", ["999"], guild, ["moderator"]), null, "unknown role id");
+});
+
+test("hasRole: early access roles match by id or name, nothing else", () => {
+  const guild = { ownerId: "100", roles: new Map([["7", { name: "benefactor", permissions: 0n }], ["8", { name: "member", permissions: 0n }]]) };
+  assert.equal(hasRole(["7"], guild, ["7"]), true, "role id");
+  assert.equal(hasRole(["7"], guild, ["benefactor"]), true, "role name");
+  assert.equal(hasRole(["8"], guild, ["7", "benefactor"]), false, "other role");
+  assert.equal(hasRole(["999"], guild, ["benefactor"]), false, "unknown role id");
+  assert.equal(hasRole([], guild, ["7"]), false, "no roles");
+});
+
+test("only admins remove announcements; staff remove the rest and edit guides", () => {
+  const member = { role: "member" }, mod = { role: "mod" }, admin = { role: "admin" };
+  const announcements = { postRole: "admin" }, guides = { postRole: "staff" }, general = { postRole: "member" };
+  assert.deepEqual([member, mod, admin].map((u) => canRemoveThread(announcements, u)), [false, false, true]);
+  assert.deepEqual([member, mod, admin].map((u) => canRemoveThread(guides, u)), [false, true, true]);
+  assert.deepEqual([member, mod, admin].map((u) => canRemoveThread(general, u)), [false, true, true]);
+  assert.deepEqual([member, mod, admin].map((u) => canEditThread(announcements, u)), [false, false, true]);
+  assert.deepEqual([member, mod, admin].map((u) => canEditThread(guides, u)), [false, true, true]);
+  assert.deepEqual([member, mod, admin].map((u) => canEditThread(general, u)), [false, false, false], "member threads use the 30 minute inline edit");
+  assert.equal(canRemoveThread(announcements, null), false);
 });
 
 test("rateLimit is a sliding window per key", () => {

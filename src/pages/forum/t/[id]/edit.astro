@@ -1,23 +1,26 @@
 ---
-// Admins edit an announcement: title, text, subtitle, banner and second image.
+// Editing a staff-written thread any time: admins edit announcements (title, text, subtitle, banner, second image),
+// staff edit guides (title, text, tags). Everyone else edits their own posts inline for 30 minutes (PostList).
 import Layout from "@/layouts/ForumLayout.astro";
 import ThreadForm from "@/components/forum/ThreadForm.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
-import { isAdmin, rateLimit, requireUser } from "@/lib/forum/guard.ts";
-import { announcementSchema } from "@/lib/forum/schemas.ts";
+import { canEditThread, rateLimit, requireUser } from "@/lib/forum/guard.ts";
+import { announcementSchema, TAGS, threadSchema } from "@/lib/forum/schemas.ts";
+import { CATEGORY_ICONS } from "@/lib/forum/links.ts";
 
 const lang = getLang(Astro.request);
 const id = /^\d{1,9}$/.test(Astro.params.id ?? "") ? Number(Astro.params.id) : 0;
 const thread = id
   ? await prisma.thread.findUnique({ where: { id }, include: { category: true, posts: { orderBy: { id: "asc" }, take: 1 } } })
   : null;
-if (!thread || thread.category.slug !== "announcements" || !thread.posts[0]) return Astro.rewrite("/404");
+if (!thread || thread.category.postRole === "member" || !thread.posts[0]) return Astro.rewrite("/404");
 
 const user = requireUser(Astro);
 if (user instanceof Response) return user;
-if (!isAdmin(user)) return new Response("Forbidden", { status: 403 });
+if (!canEditThread(thread.category, user)) return new Response("Forbidden", { status: 403 });
 
+const blog = thread.category.slug === "announcements";
 const opening = thread.posts[0];
 let error = "";
 let values = {
@@ -27,43 +30,49 @@ let values = {
   cover: thread.cover ?? "",
   image: thread.image ?? "",
 };
+let tags: string[] = thread.tags;
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   for (const k of Object.keys(values)) values[k as keyof typeof values] = String(form.get(k) ?? "");
-  const parsed = announcementSchema.safeParse(values);
+  tags = blog ? [] : form.getAll("tags").map(String);
+  const parsed = blog ? announcementSchema.safeParse(values) : threadSchema.safeParse({ title: values.title, body: values.body, tags });
   if (!parsed.success) {
     const bad = String(parsed.error.issues[0].path[0]);
     error = t(lang, bad === "title" ? "forum.err.title" : bad === "body" ? "forum.err.body" : `forum.err.${bad}`);
-  } else if (!rateLimit(`announce-edit:${user.id}`, 10, 60_000)) {
+  } else if (!rateLimit(`thread-edit:${user.id}`, 10, 60_000)) {
     error = t(lang, "forum.err.rate");
   } else {
-    const { title, subtitle, cover, image, body } = parsed.data;
+    const d = parsed.data;
+    // undefined would leave a field alone; blank fields must be cleared
+    const extra = "cover" in d ? { subtitle: d.subtitle ?? null, cover: d.cover ?? null, image: d.image ?? null } : { tags: d.tags };
     await prisma.$transaction([
-      // undefined would leave a field alone; blank fields must be cleared
-      prisma.thread.update({ where: { id: thread.id }, data: { title, subtitle: subtitle ?? null, cover: cover ?? null, image: image ?? null } }),
-      prisma.post.update({ where: { id: opening.id }, data: { body, editedAt: new Date() } }),
+      prisma.thread.update({ where: { id: thread.id }, data: { title: d.title, ...extra } }),
+      prisma.post.update({ where: { id: opening.id }, data: { body: d.body, editedAt: new Date() } }),
     ]);
     return Astro.redirect(`/forum/t/${thread.id}`, 303);
   }
 }
+const name = t(lang, `cat.${thread.category.slug}.name`);
 ---
 
 <Layout title={t(lang, "compose.edit.title")} noindex>
   <div class="container-base max-w-6xl space-y-4">
     <nav class="text-sm text-muted flex gap-x-2">
       <a href="/forum" class="hover:text-foreground">{t(lang, "nav.forum")}</a><span>/</span>
-      <a href="/forum/c/announcements" class="hover:text-foreground">{t(lang, "cat.announcements.name")}</a>
+      <a href={`/forum/c/${thread.category.slug}`} class="hover:text-foreground">{name}</a>
     </nav>
     <ThreadForm
       heading={t(lang, "compose.edit.title")}
-      sub={t(lang, "compose.sub.news")}
-      icon="campaign"
-      blog
+      sub={t(lang, blog ? "compose.sub.news" : "compose.sub.thread")}
+      icon={CATEGORY_ICONS[thread.category.slug] ?? "chat"}
+      blog={blog}
       values={values}
+      tags={blog ? undefined : tags}
+      tagOptions={blog ? undefined : TAGS}
       error={error}
       submit={t(lang, "forum.save")}
       cancel={`/forum/t/${thread.id}`}
-      previewAction="/forum/c/announcements/preview"
+      previewAction={blog ? "/forum/c/announcements/preview" : undefined}
     />
   </div>
 </Layout>

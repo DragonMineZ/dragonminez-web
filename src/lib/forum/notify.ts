@@ -3,7 +3,7 @@ import { prisma } from "../prisma.ts";
 type NotifyInput = {
   userId: number;
   actorId: number;
-  type: "reply" | "like" | "server_approved" | "server_rejected";
+  type: "reply" | "like" | "server_approved" | "server_rejected" | "server_edit_approved" | "server_edit_rejected";
   threadId?: number;
   postId?: number;
   serverId?: number;

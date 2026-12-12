@@ -33,7 +33,7 @@ const rows = await Promise.all(
   items.map(async (n) => {
     const thread = n.threadId ? threads.get(n.threadId) : undefined;
     const server = n.serverId ? servers.get(n.serverId) : undefined;
-    const isServerNote = n.type === "server_approved" || n.type === "server_rejected";
+    const isServerNote = n.type.startsWith("server_");
     const visible = !!thread && canSeeThread(thread, user);
     const post = n.postId && visible ? await prisma.post.findUnique({ where: { id: n.postId }, select: { threadId: true } }) : null;
     const before = post ? await prisma.post.count({ where: { threadId: post.threadId, id: { lte: n.postId! } } }) : 1;

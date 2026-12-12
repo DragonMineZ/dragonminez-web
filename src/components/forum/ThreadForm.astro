@@ -1,5 +1,5 @@
 ---
-// The compose form for new threads and for editing an announcement. Posts to the current URL; the preview button (announcements)
+// The compose form for new threads and for editing an announcement or a guide. Posts to the current URL; the preview button (announcements)
 // posts the same fields to `previewAction` in a new window. Announcements get the numbered image fields and a live
 // map of the post: focusing a field lights up its part of the map (CSS :has, no JS).
 import MarkdownField from "@/components/forum/MarkdownField.astro";
@@ -10,7 +10,7 @@ const { heading, sub, icon, blog = false, values, tags = [], tagOptions, error =
   sub: string;
   icon: string;
   blog?: boolean;
-  values: { title: string; body: string; subtitle: string; cover: string; image: string; version?: string; env?: string; log?: string; steps?: string };
+  values: { title: string; body: string; subtitle: string; cover: string; image: string };
   tags?: string[];
   tagOptions?: readonly string[];
   error?: string;

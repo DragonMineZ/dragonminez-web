@@ -59,6 +59,8 @@ How the site is built and deployed (GitHub Actions, the image on GHCR, the SSH d
 
 When the forum is ready for everyone: set `FORUM_PUBLIC=1` in `/opt/dragonminez-web/.env` on the VPS and run `cd /opt/dragonminez-web && sudo -u dmzweb docker compose up -d --force-recreate`. To lock it again, remove the line and run the same command.
 
+The news feed `/rss.xml` (newest 20 announcements, title and subtitle only) is empty until the forum is public, then it fills on its own.
+
 ## Local development
 
 Clerk needs the Development instance keys (`pk_test_…`, `sk_test_…`) in a local `.env` (gitignored): `PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. The production keys and placeholder keys fail on localhost with `host_invalid`.

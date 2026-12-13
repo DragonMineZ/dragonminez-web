@@ -58,6 +58,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <meta property="twitter:image" content={new URL(ogImage, Astro.url)} />
 
     <script is:inline>
+    <link rel="alternate" type="application/rss+xml" title="DragonMineZ News" href="/rss.xml" />
       const theme = (() => {
         const shared = document.cookie.match(/(?:^|;\s*)dmz_theme=(light|dark)/);
         if (shared) {

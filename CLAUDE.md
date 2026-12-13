@@ -29,6 +29,7 @@ Keep this file and `docs/` true: when infrastructure, the layout or a rule below
 
 - `src/middleware.ts`: security headers, rate limit, runtime env shim, Clerk, then forum (loads `locals.user`, enforces the lock). The order matters.
 - `src/pages/forum/`, `src/pages/api/forum/`, `src/components/forum/`, `src/layouts/ForumLayout.astro`, `src/lib/forum/`, `tests/forum/`: the forum. `src/pages/api/webhooks/clerk.ts`: Clerk user webhook.
+- `src/pages/rss.xml.ts`, `src/lib/feed.ts`: public RSS 2.0 feed at `/rss.xml` of the newest 20 non-archived announcements (title and subtitle only). A valid empty feed until `FORUM_PUBLIC=1`.
 - `src/components/Header.astro`, `src/layouts/Layout.astro`: the site shell the forum shares.
 - `prisma/schema.prisma` and `prisma/migrations/`: forum tables are `forum_*` (`@@map`), next to the hair tables. `src/lib/discord/moderation.ts`: staff level from Discord roles.
 - Forum design and variables: `docs/forum.md`. Deploy and VPS: `docs/deploy.md`.

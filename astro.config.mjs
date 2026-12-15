@@ -1,12 +1,12 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import {defineConfig} from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 // Clerk
 import node from "@astrojs/node";
 import react from "@astrojs/react";
 import clerk from "@clerk/astro";
-import { dark } from "@clerk/themes";
+import {dark} from "@clerk/themes";
 import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
@@ -50,4 +50,5 @@ export default defineConfig({
   },
   adapter: node({ mode: "standalone" }),
   output: "server",
+  devToolbar: { enabled: false },
 });

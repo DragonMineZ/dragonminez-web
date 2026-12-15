@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { forumLocked, mayEnter, openWhenLocked } from "../../src/lib/forum/access.ts";
+import { forumLocked, isPreview, mayEnter, openWhenLocked } from "../../src/lib/forum/access.ts";
+
+test("preview pages: /preview, everything under it, and the contact API", () => {
+  for (const yes of ["/preview", "/preview/", "/preview/hub", "/preview/editor", "/api/contact"]) assert.equal(isPreview(yes), true, yes);
+  for (const no of ["/", "/previews", "/previewx/hub", "/forum/preview", "/api/forum/preview", "/viewer", "/api/contact/x"]) assert.equal(isPreview(no), false, no);
+});
 
 test("the forum is locked unless FORUM_PUBLIC is exactly 1", () => {
   assert.equal(forumLocked(undefined), true);

@@ -9,6 +9,7 @@ The community forum lives inside the website at `/forum`. It shares the website'
 - Names: anyone can pick a display name on their own profile (Minecraft rules: 3 to 16 letters, digits or `_`; unique in any case; a few staff-like names reserved; blank goes back to the Discord name). Staff and early access members wear the colors of their highest colored Discord role, synced with the profile: plain, gradient, or holographic (animated). Everyone else gets the first community role's color or the plain one.
 - Labels: staff-only marks on a thread (`LABELS` in `src/lib/forum/schemas.ts`, now just "AI generated"), toggled from the thread's staff buttons, kept in `forum_thread.labels` apart from the tags members pick.
 - Likes are sent in the background (the page doesn't reload); the count shown is the server's.
+- The same access rule (`mayEnter`) also locks the site's work-in-progress pages under `/preview/*` (new landing, hub, story, the hair editor's 3.0 tab) and `/api/contact`, even after `FORUM_PUBLIC=1`. Their lock page is `/forum/locked` with preview wording.
 - Until `FORUM_PUBLIC=1` is set, only staff and early access (Discord roles in `DISCORD_EARLY_ACCESS_ROLES`: the Patreon Benefactor, Contributor and Supporter roles and the beta tester role) can open the forum. Everyone else sees a "The forum is in private beta" page with a Patreon link.
 
 ## Environment variables

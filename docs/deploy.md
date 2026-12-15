@@ -37,6 +37,9 @@ Everything that decides how the site runs is in this repository: `Dockerfile`, `
 | `DISCORD_EARLY_ACCESS_ROLES` | no | Who may enter while the forum is locked. Defaults to the Patreon Benefactor, Contributor and Supporter roles and the beta tester role: `1287877305259130900,1287877272224665640,1287877189915906058,1286814599215317034`. Comma list of role names or ids. |
 | `ADMIN_DISCORD_IDS` | no | Break-glass admins by Discord user id. |
 | `FORUM_PUBLIC` | no | Leave unset to keep the forum for staff and early access only; `1` opens it. |
+| `CONTACT_EMAIL`, `CONTACT_EMAIL_PASSWORD` | for the contact form | A Hostinger mailbox (for example `contact@dragonminez.com`) and its password. The partnership/inquiry form logs in to it over SMTP (`smtp.hostinger.com:465`) and mails itself, with Reply-To set to the visitor. Without them the form tells visitors it is not connected yet. |
+| `CONTACT_SMTP_HOST` | no | Only if the mailbox is Titan mail: `smtp.titan.email`. |
+| `PATREON_ACCESS_TOKEN` | for the supporters list | Creator access token from the Patreon developer portal. The credits list active patrons on the "Supporter" tier and above, first name and last initial, refreshed hourly. Without it (or if Patreon rejects it) the list is empty and the server log says why. |
 | `WEB_IMAGE` | no | Pin an exact build, for example `ghcr.io/dragonminez/dragonminez-web:<commit sha>`. Unset follows `main`. |
 | `WEB_TRAEFIK` | no | Set to `false` for a first start that must not take traffic (see below). Unset means Traefik routes the container. |
 

@@ -129,6 +129,8 @@ export default {
   "roles.msg.removed": "Cargo removido.",
   "locked.eyebrow": "Beta privado",
   "locked.title": "O fórum está em beta privado",
+  "locked.preview.title": "Prévia para apoiadores",
+  "locked.preview.text": "Esta página ainda está em construção. Apoiadores do Patreon, beta testers e a equipe podem vê-la antes: entre com o Discord.",
   "locked.text": "Estamos construindo o fórum do DragonMineZ antes de abri-lo para todos. Por enquanto, só a equipe, os apoiadores do Patreon e os beta testers têm acesso. Veja o que vem por aí.",
   "locked.f1": "Anúncios oficiais",
   "locked.f2": "Feedback sobre o mod",

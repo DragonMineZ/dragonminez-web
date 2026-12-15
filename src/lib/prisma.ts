@@ -6,7 +6,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+  // DATABASE_POOL_MAX=1 for local pglite-server: it serves one connection at a time, so a second pooled
+  // connection waits for the first to idle out (10 s per query). Unset in production.
+  const max = Number(process.env.DATABASE_POOL_MAX) || undefined;
+  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL!, max });
   return new PrismaClient({ adapter });
 }
 

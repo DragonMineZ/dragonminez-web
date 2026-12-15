@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Modal from '../../ui/Modal';
 import { Button } from '../../ui/Button';
 import { useLanguage } from '../../../i18n/useLanguage';
 
-export default function PatchNotesModal() {
+// trigger={false}: no button of its own; anything on the page opens it with dispatchEvent(new Event('dmz:patch-notes')).
+export default function PatchNotesModal({ trigger = true }: { trigger?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const { t } = useLanguage();
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    addEventListener('dmz:patch-notes', open);
+    return () => removeEventListener('dmz:patch-notes', open);
+  }, []);
 
   return (
     <>
-      <Button 
+      {trigger && <Button 
         variant="primary" 
         size="lg" 
         className="gap-3" 
@@ -17,7 +23,7 @@ export default function PatchNotesModal() {
       >
         <span className="material-symbols-rounded text-xl">article</span>
         <span data-i18n="home.endofz.cta">{t('home.endofz.cta')}</span>
-      </Button>
+      </Button>}
 
       <Modal isOpen={isOpen} onClose={() => setIsOpen(false)}>
         <div className="space-y-6 text-foreground max-h-[70vh] pr-2 overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">

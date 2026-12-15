@@ -9,6 +9,10 @@ const OPEN = [/^\/forum\/(locked|login|dev)$/];
 
 export const openWhenLocked = (pathname: string): boolean => OPEN.some((rule) => rule.test(pathname));
 
+/** Work-in-progress pages (`/preview/*`) and the contact API they use: always for `mayEnter` only, whatever FORUM_PUBLIC says. */
+export const isPreview = (pathname: string): boolean =>
+  pathname === "/preview" || pathname.startsWith("/preview/") || pathname === "/api/contact";
+
 /** Who may enter while locked: a logged-in, not banned moderator, admin or early access member. */
 export const mayEnter = (user: { role: string; banned: boolean; earlyAccess?: boolean } | null | undefined): boolean =>
   !!user && !user.banned && (user.role === "mod" || user.role === "admin" || !!user.earlyAccess);

@@ -48,6 +48,7 @@ export interface HairMesh {
 
 export interface MeshOptions {
     globalColor: number;
+    forceGlobal?: boolean;
     detailed?: boolean;
     isHidden?: (face: HairFace, index: number) => boolean;
 }
@@ -184,7 +185,7 @@ class MeshBuilder {
 
         for (let k = 0; k < segments; k++) {
             this.currentSegment = k;
-            this.ramp = resolveRamp(strand.resolveColor(k, this.options.globalColor));
+            this.ramp = resolveRamp(strand.resolveColor(k, this.options.globalColor, this.options.forceGlobal));
             this.shadeRing(params, occlusion, k, 0);
             this.shadeRing(params, occlusion, k + 1, 4);
 

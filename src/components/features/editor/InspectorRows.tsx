@@ -31,10 +31,13 @@ interface NumberRowProps {
     value: number;
     defaultValue: number;
     onChange: (value: number) => void;
+    onRelative?: (delta: number, begin: boolean) => void;
+    mixed?: boolean;
+    mixedLabel?: string;
     onLimit?: () => void;
 }
 
-export function NumberRow({ state, label, axis = null, min, max, step, integer = false, value, defaultValue, onChange, onLimit }: NumberRowProps) {
+export function NumberRow({ state, label, axis = null, min, max, step, integer = false, value, defaultValue, onChange, onRelative, mixed = false, mixedLabel = '', onLimit }: NumberRowProps) {
     const [editing, setEditing] = useState(false);
     const [text, setText] = useState('');
     const dragMode = useRef<'bar' | 'scrub' | null>(null);
@@ -82,6 +85,7 @@ export function NumberRow({ state, label, axis = null, min, max, step, integer =
         } else {
             dragStartX.current = event.clientX;
             dragStartValue.current = value;
+            onRelative?.(0, true);
         }
     };
 
@@ -91,7 +95,8 @@ export function NumberRow({ state, label, axis = null, min, max, step, integer =
         } else if (dragMode.current === 'scrub') {
             const sensitivity = event.shiftKey ? 0.1 : (event.ctrlKey || event.metaKey ? 5 : 1);
             const delta = (event.clientX - dragStartX.current) * (max - min) / SCRUB_PIXELS * sensitivity;
-            apply(dragStartValue.current + delta, event.shiftKey);
+            if (onRelative) onRelative(delta, false);
+            else apply(dragStartValue.current + delta, event.shiftKey);
         }
     };
 
@@ -167,7 +172,7 @@ export function NumberRow({ state, label, axis = null, min, max, step, integer =
                     }}
                     className="w-16 shrink-0 h-6 rounded-full bg-surface-elevated border border-glass-strong px-2.5 text-right text-[11px] font-mono font-medium text-foreground transition-colors hover:border-foreground/40 cursor-text"
                 >
-                    {formatValue(value, step, integer)}
+                    {mixed ? mixedLabel : formatValue(value, step, integer)}
                 </button>
             )}
         </div>
@@ -339,5 +344,23 @@ export function ActionRow({ actions }: { actions: Action[] }) {
                 </EditorButton>
             ))}
         </div>
+    );
+}
+
+export function CheckRow({ label, state, disabled = false, hint, onToggle }: { label: string; state: 'checked' | 'unchecked' | 'mixed'; disabled?: boolean; hint?: string; onToggle: () => void }) {
+    const icon = state === 'checked' ? 'check_box' : state === 'mixed' ? 'indeterminate_check_box' : 'check_box_outline_blank';
+    return (
+        <button
+            type="button"
+            onClick={onToggle}
+            disabled={disabled}
+            title={hint}
+            aria-checked={state === 'mixed' ? 'mixed' : state === 'checked'}
+            role="checkbox"
+            className="flex w-full items-center gap-2 h-8 px-3 rounded-xl text-left text-[11px] font-semibold text-foreground transition-colors hover:bg-glass disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+            <Icon name={icon} className="text-[18px]" />
+            <span className="truncate">{label}</span>
+        </button>
     );
 }

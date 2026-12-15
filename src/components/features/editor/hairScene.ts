@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PIXEL } from '../../../lib/hair/math';
-import type { HairFace } from '../../../lib/hair/faces';
+import { STRAND_COUNT, type HairFace } from '../../../lib/hair/faces';
 import type { CustomHair } from '../../../lib/hair/customHair';
 import { buildHairMesh, parseGlobalColor, type HairMesh } from '../../../lib/hair/mesh';
 import { composeBodySkin, composeHairBase, loadSkinImages, type SkinImages } from './skinTextures';
@@ -10,6 +10,7 @@ const LIGHT_1 = new THREE.Vector3(0.2707, -0.1438, 0.9519).normalize();
 export const NO_STRAND = -10;
 
 const VERTEX_SHADER = `
+#define STRAND_COUNT ${STRAND_COUNT}
 attribute vec3 aColor;
 attribute float aStrand;
 attribute float aSegment;
@@ -17,6 +18,7 @@ uniform vec3 uTint;
 uniform vec3 uLight0;
 uniform vec3 uLight1;
 uniform float uSelected;
+uniform float uMask[STRAND_COUNT];
 uniform float uSelectedSegment;
 uniform float uPulse;
 uniform float uHover;
@@ -25,8 +27,11 @@ varying vec2 vUv;
 void main() {
     vec3 base = aColor * uTint;
     float intensity = 0.0;
+    int strand = int(aStrand + 0.5);
     if (abs(aStrand - uSelected) < 0.5) {
         intensity = uSelectedSegment < 0.0 ? uPulse : (abs(aSegment - uSelectedSegment) < 0.5 ? uPulse : 0.2);
+    } else if (aStrand >= 0.0 && strand < STRAND_COUNT && uMask[strand] > 0.5) {
+        intensity = uPulse * 0.6;
     } else if (abs(aStrand - uHover) < 0.5) {
         intensity = 0.12;
     }
@@ -61,6 +66,7 @@ function createMaterial(map: THREE.Texture, side: THREE.Side): THREE.ShaderMater
             uLight0: { value: LIGHT_0 },
             uLight1: { value: LIGHT_1 },
             uSelected: { value: NO_STRAND },
+            uMask: { value: new Float32Array(STRAND_COUNT) },
             uSelectedSegment: { value: -1 },
             uPulse: { value: 0 },
             uHover: { value: NO_STRAND },
@@ -150,6 +156,7 @@ function dataTexture(image: ImageData): THREE.DataTexture {
 export interface HairMeshOptions {
     detailed?: boolean;
     isHidden?: (face: HairFace, index: number) => boolean;
+    forceGlobal?: boolean;
 }
 
 export class HairScene {
@@ -206,6 +213,7 @@ export class HairScene {
             globalColor: parseGlobalColor(color),
             detailed: options.detailed ?? true,
             isHidden: options.isHidden,
+            forceGlobal: options.forceGlobal,
         });
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(this.mesh.positions, 3));

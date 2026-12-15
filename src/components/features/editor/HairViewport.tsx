@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useLanguage } from '../../../i18n';
 import type { HairEditorState } from '../../../lib/hair/editorState';
-import { HairViewportRenderer, type ViewPreset } from './viewportRenderer';
+import { HairViewportRenderer, type BoxRect, type ViewPreset } from './viewportRenderer';
 import { BACKGROUND_LABEL_KEYS, backgroundStyle, loadStoredBackground, nextBackground, PLAIN_BACKGROUND_CLASS, storeBackground, type ViewportBackground } from './backgrounds';
 import { formatText, IconButton, Icon } from './editorUi';
 import { SLOTS } from '../../../lib/hair/faces';
@@ -36,6 +36,7 @@ const HairViewport = forwardRef<HairViewportHandle, HairViewportProps>(function 
     const rendererRef = useRef<HairViewportRenderer | null>(null);
     const limitRef = useRef(onLimit);
     const [toolActive, setToolActive] = useState(false);
+    const [box, setBox] = useState<BoxRect | null>(null);
     const [webglError, setWebglError] = useState(false);
     const [background, setBackground] = useState<ViewportBackground>('plain');
 
@@ -52,6 +53,7 @@ const HairViewport = forwardRef<HairViewportHandle, HairViewportProps>(function 
             rendererRef.current = new HairViewportRenderer(canvas, state, {
                 onToolChange: setToolActive,
                 onLimit: () => limitRef.current(),
+                onBox: setBox,
             });
         } catch {
             setWebglError(true);
@@ -87,6 +89,7 @@ const HairViewport = forwardRef<HairViewportHandle, HairViewportProps>(function 
                 style={backgroundStyle(background)}
             >
                 <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none select-none outline-none" />
+                {box && <div className="pointer-events-none absolute border border-foreground/70 bg-foreground/10" style={{ left: box.left, top: box.top, width: box.width, height: box.height }} />}
                 {webglError && (
                     <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm font-semibold text-error">
                         {t('editor.webglError')}

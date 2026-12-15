@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../../i18n';
 import type { HairEditorState } from '../../../lib/hair/editorState';
-import { SLOTS, type HairStyleSlot } from '../../../lib/hair/faces';
+import { BASE_SLOT, SLOTS, type HairStyleSlot } from '../../../lib/hair/faces';
 import { HairSegmentOverride, HairStrand, nextJointStyle } from '../../../lib/hair/strand';
 import { MIN_SEGMENT_LENGTH, resizeLength, resizeSegments } from '../../../lib/hair/limits';
-import { BALD_PRESET_ID, presetIds } from '../../../lib/hair/presets';
-import { ActionRow, ChoiceRow, ColorRow, InfoRow, NumberRow, StepperRow, type Axis } from './InspectorRows';
+import { isBaldPreset, presetIds } from '../../../lib/hair/presets';
+import { ActionRow, CheckRow, ChoiceRow, ColorRow, InfoRow, NumberRow, StepperRow, type Axis } from './InspectorRows';
 import { formatText, Panel, SectionTitle } from './editorUi';
 
 const OFFSET_STEP = 0.05;
@@ -13,11 +13,14 @@ const ANGLE_STEP = 1;
 const MAX_BEND = 720;
 const MAX_TWIST = 360;
 const MAX_SEGMENT_SCALE = 4;
+const MIXED_EPSILON = 1.0e-4;
+const GENERATE_TARGETS: (HairStyleSlot | null)[] = [null, ...SLOTS.filter((slot) => slot !== BASE_SLOT)];
 
 interface HairInspectorProps {
     state: HairEditorState;
     onLimit: () => void;
     className?: string;
+    v3?: boolean;
 }
 
 function nextSlot(current: HairStyleSlot, excluded: HairStyleSlot): HairStyleSlot {
@@ -29,20 +32,31 @@ function nextSlot(current: HairStyleSlot, excluded: HairStyleSlot): HairStyleSlo
     return current;
 }
 
-export default function HairInspector({ state, onLimit, className = '' }: HairInspectorProps) {
+function isMixed(values: number[]): boolean {
+    return values.some((value) => Math.abs(value - values[0]) > MIXED_EPSILON);
+}
+
+export default function HairInspector({ state, onLimit, className = '', v3 = false }: HairInspectorProps) {
     const { t } = useLanguage();
     const [copySource, setCopySource] = useState<HairStyleSlot>(SLOTS[1]);
+    const [generateTarget, setGenerateTarget] = useState(0);
+    const dragStarts = useRef(new Map<HairStrand, number>());
     const tr = (key: string) => t(`editor.${key}`);
     const styleName = (slot: HairStyleSlot) => tr(`style${slot.index}`);
 
-    const strand = state.selectedStrand();
+    const editable = state.editableStrands();
+    const strand: HairStrand | null = editable[0] ?? null;
     const rows: ReactNode[] = [];
     let key = 0;
-    const signature = `${state.slot.index}:${state.selectedFace?.key ?? '-'}:${state.selectedIndex}:${state.selectedSegment}`;
+    const signature = `${state.slot.index}:${state.selectedFace?.key ?? '-'}:${state.selectedIndex}:${state.selectedSegment}:${state.selectionSize()}`;
     const push = (node: ReactNode) => rows.push(<div key={`${signature}:${key++}`}>{node}</div>);
 
     const strandNumber = (label: string, axis: Axis, min: number, max: number, step: number, integer: boolean,
                           getter: (strand: HairStrand) => number, setter: (strand: HairStrand, value: number) => void, defaultValue: number) => {
+        const clampValue = (value: number) => {
+            const clamped = Math.max(min, Math.min(max, value));
+            return integer ? Math.round(clamped) : clamped;
+        };
         push(
             <NumberRow
                 state={state}
@@ -54,15 +68,25 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
                 integer={integer}
                 value={strand ? getter(strand) : defaultValue}
                 defaultValue={defaultValue}
+                mixed={isMixed(editable.map(getter))}
+                mixedLabel={tr('mixed')}
                 onLimit={onLimit}
-                onChange={(value) => state.modifySelected((target) => setter(target, value))}
+                onChange={(value) => state.modifyEditable((target) => setter(target, value))}
+                onRelative={(delta, begin) => {
+                    if (begin) dragStarts.current = new Map(editable.map((target) => [target, getter(target)]));
+                    state.modifyEditable((target) => setter(target, clampValue((dragStarts.current.get(target) ?? getter(target)) + delta)));
+                }}
             />
         );
     };
 
     const segmentNumber = (label: string, axis: Axis, min: number, max: number, step: number,
                            getter: (override: HairSegmentOverride) => number, setter: (override: HairSegmentOverride, value: number) => void, defaultValue: number) => {
-        const override = strand ? strand.getOverride(state.selectedSegment) : undefined;
+        const segment = state.selectedSegment;
+        const read = (target: HairStrand) => {
+            const override = target.getOverride(segment);
+            return override ? getter(override) : defaultValue;
+        };
         push(
             <NumberRow
                 state={state}
@@ -71,11 +95,14 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
                 min={min}
                 max={max}
                 step={step}
-                value={override ? getter(override) : defaultValue}
+                value={strand ? read(strand) : defaultValue}
                 defaultValue={defaultValue}
+                mixed={isMixed(editable.filter((target) => segment < target.segments).map(read))}
+                mixedLabel={tr('mixed')}
                 onLimit={onLimit}
-                onChange={(value) => state.modifySelected((target) => {
-                    const segmentOverride = target.getOrCreateOverride(state.selectedSegment);
+                onChange={(value) => state.modifyEditable((target) => {
+                    if (segment >= target.segments) return;
+                    const segmentOverride = target.getOrCreateOverride(segment);
                     setter(segmentOverride, value);
                     if (segmentOverride.isIdentity()) target.removeOverride(segmentOverride.index);
                 })}
@@ -83,22 +110,26 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
         );
     };
 
-    const strandTitle = state.selectedFace ? formatText(tr('strand'), { face: state.selectedFace.key, index: state.selectedIndex + 1 }) : '';
+    const strandTitle = state.isMultiSelection()
+        ? formatText(tr('strandsSelected'), { count: state.selectionSize() })
+        : state.selectedFace ? formatText(tr('strand'), { face: state.selectedFace.key, index: state.selectedIndex + 1 }) : '';
 
-    if (!strand) {
+    if (!state.hasSelection()) {
         const slot = state.slot;
         const source = copySource === slot ? nextSlot(slot, slot) : copySource;
         const style = state.style();
         const totalSegments = style.getTotalSegmentCount();
+        const maxStrands = state.maxStrands();
         const presetLabel = state.presetId <= 0 ? tr('presetCustom')
-            : state.presetId === BALD_PRESET_ID ? tr('presetBald') : formatText(tr('presetNamed'), { id: state.presetId });
-        push(<SectionTitle>{tr('sectionHair')}</SectionTitle>);
+            : isBaldPreset(state.presetId) ? tr('presetBald') : formatText(tr('presetNamed'), { id: state.presetId });
+        const target = GENERATE_TARGETS[generateTarget];
+        push(<SectionTitle>{tr(`section${state.shape === 'horns' ? 'Horns' : state.shape === 'antenna' ? 'Antennae' : 'Hair'}`)}</SectionTitle>);
         push(
             <StepperRow
                 label={tr('preset')}
                 value={presetLabel}
                 onStep={(direction) => {
-                    const ids = presetIds();
+                    const ids = presetIds(state.shape);
                     const index = ids.indexOf(state.presetId);
                     const next = index < 0 ? (direction > 0 ? 0 : ids.length - 1) : ((index + direction) % ids.length + ids.length) % ids.length;
                     state.applyPreset(ids[next]);
@@ -116,23 +147,36 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
             />
         );
         push(<SectionTitle>{styleName(slot)}</SectionTitle>);
-        push(<InfoRow tone="text" text={formatText(tr('strandsInfo'), { count: style.getVisibleStrandCount() })} />);
+        push(<InfoRow tone="text" text={maxStrands > 0
+            ? formatText(tr('strandsLimited'), { count: style.getVisibleStrandCount(), max: maxStrands })
+            : formatText(tr('strandsInfo'), { count: style.getVisibleStrandCount() })} />);
         push(<InfoRow tone={totalSegments > state.limits.maxTotalSegments ? 'warning' : 'text'} text={formatText(tr('segmentsInfo'), { count: totalSegments, max: state.limits.maxTotalSegments })} />);
         push(<ChoiceRow label={tr('copyFrom')} value={styleName(source)} onNext={() => setCopySource(nextSlot(source, slot))} />);
         push(<ActionRow actions={[
             { label: tr('copyStyle'), onClick: () => state.copyStyleFrom(source) },
             { label: tr('clearStyle'), onClick: () => state.clearStyle() },
         ]} />);
+        if (state.shape === 'hair') {
+            push(<SectionTitle>{tr('sectionGenerate')}</SectionTitle>);
+            push(<InfoRow text={tr('generateInfo')} />);
+            push(<ChoiceRow
+                label={tr('generateTarget')}
+                value={target ? styleName(target) : tr('generateAll')}
+                onNext={() => setGenerateTarget((generateTarget + 1) % GENERATE_TARGETS.length)}
+                onReset={() => setGenerateTarget(0)}
+            />);
+            push(<ActionRow actions={[{ label: tr('generate'), onClick: () => state.generateFromBase(target), disabled: !state.canGenerateFromBase() }]} />);
+        }
         push(<SectionTitle>{tr('sectionHelp')}</SectionTitle>);
-        for (const help of ['helpSelect', 'helpGrow', 'helpRotate', 'helpCurve', 'helpSegments', 'helpRemoveSegment', 'helpOrbit', 'helpBody', 'helpReset', 'helpKeys']) {
+        for (const help of ['helpSelect', 'helpMulti', 'helpBox', 'helpGrow', 'helpRotate', 'helpCurve', 'helpSegments', 'helpRemoveSegment', 'helpOrbit', 'helpBody', 'helpReset', 'helpKeys']) {
             push(<InfoRow text={tr(help)} />);
         }
-    } else if (!strand.isVisible()) {
+    } else if (!strand) {
         push(<SectionTitle>{strandTitle}</SectionTitle>);
         push(<InfoRow text={tr('emptySlot')} />);
         push(<ActionRow actions={[
             { label: tr('addStrand'), onClick: () => state.addStrandToSelectedSlot() },
-            { label: tr('paste'), onClick: () => state.pasteStrand(), disabled: !state.hasStrandClipboard() },
+            { label: tr('paste'), onClick: () => state.pasteStrand(), disabled: !state.canPaste() },
         ]} />);
     } else {
         const limits = state.limits;
@@ -140,14 +184,16 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
         const maxWidth = limits.maxWidth;
         const maxSegments = limits.maxSegments;
         const maxLength = limits.maxLength;
+        const keepState = state.keepColorState();
 
         push(<SectionTitle>{strandTitle}</SectionTitle>);
         push(<ActionRow actions={[
             { label: tr('copy'), onClick: () => state.copyStrand() },
-            { label: tr('paste'), onClick: () => state.pasteStrand(), disabled: !state.hasStrandClipboard() },
+            { label: tr('paste'), onClick: () => state.pasteStrand(), disabled: !state.canPaste() },
             { label: tr('toAll'), onClick: () => state.copyStrandToOtherStyles() },
             { label: tr('clear'), onClick: () => state.clearSelectedStrand() },
         ]} />);
+        if (state.hasEmptySelected()) push(<ActionRow actions={[{ label: tr('addStrand'), onClick: () => state.addStrandToSelectedSlot() }]} />);
 
         push(<SectionTitle>{tr('sectionTransform')}</SectionTitle>);
         strandNumber(tr('offsetX'), 'x', -maxOffset, maxOffset, OFFSET_STEP, false, (s) => s.offsetX, (s, v) => s.setOffset(v, s.offsetY, s.offsetZ), 0);
@@ -168,14 +214,15 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
         push(
             <ChoiceRow
                 label={tr('joints')}
-                value={tr(`joints${strand.jointStyle}`)}
+                value={editable.some((s) => s.jointStyle !== strand.jointStyle) ? tr('mixed') : tr(`joints${strand.jointStyle}`)}
                 onNext={() => {
                     state.recordStep();
-                    state.modifySelected((s) => s.setJointStyle(nextJointStyle(s.jointStyle)));
+                    const next = nextJointStyle(strand.jointStyle);
+                    state.modifyEditable((s) => s.setJointStyle(next));
                 }}
                 onReset={() => {
                     state.recordStep();
-                    state.modifySelected((s) => s.setJointStyle('BLOCKS'));
+                    state.modifyEditable((s) => s.setJointStyle('BLOCKS'));
                 }}
             />
         );
@@ -194,7 +241,7 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
                 value={strand.color}
                 fallback={state.style().globalColor}
                 autoLabel={tr('colorAuto')}
-                onChange={(hex) => state.modifySelected((s) => s.setColor(hex))}
+                onChange={(hex) => state.modifyEditable((s) => s.setColor(hex))}
             />
         );
         push(
@@ -204,14 +251,25 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
                 value={strand.tipColor}
                 fallback={strand.color ?? state.style().globalColor}
                 autoLabel={tr('colorAuto')}
-                onChange={(hex) => state.modifySelected((s) => s.setTipColor(hex))}
+                onChange={(hex) => state.modifyEditable((s) => s.setTipColor(hex))}
+            />
+        );
+        // 3.0 only: 2.x ignores the flag, so the public 2.x editor doesn't offer it (codes still keep it).
+        if (v3) push(
+            <CheckRow
+                label={tr('keepColor')}
+                hint={tr('keepColorHint')}
+                state={keepState}
+                disabled={!state.canKeepColor()}
+                onToggle={() => state.setKeepColor(keepState !== 'checked')}
             />
         );
 
         if (state.selectedSegment >= 0) {
             const override = strand.getOverride(state.selectedSegment);
             const maxSegmentOffset = HairSegmentOverride.MAX_OFFSET;
-            push(<SectionTitle>{formatText(tr('segment'), { index: state.selectedSegment + 1 })}</SectionTitle>);
+            const segment = state.selectedSegment;
+            push(<SectionTitle>{formatText(tr('segment'), { index: segment + 1 })}</SectionTitle>);
             push(<ActionRow actions={[{ label: tr('resetSegment'), onClick: () => state.resetSelectedSegment() }]} />);
             segmentNumber(tr('offsetX'), 'x', -maxSegmentOffset, maxSegmentOffset, OFFSET_STEP, (o) => o.offsetX, (o, v) => o.setOffset(v, o.offsetY, o.offsetZ), 0);
             segmentNumber(tr('offsetY'), 'y', -maxSegmentOffset, maxSegmentOffset, OFFSET_STEP, (o) => o.offsetY, (o, v) => o.setOffset(o.offsetX, v, o.offsetZ), 0);
@@ -229,8 +287,9 @@ export default function HairInspector({ state, onLimit, className = '' }: HairIn
                     value={override ? override.color : null}
                     fallback={strand.color ?? state.style().globalColor}
                     autoLabel={tr('colorAuto')}
-                    onChange={(hex) => state.modifySelected((s) => {
-                        const segmentOverride = s.getOrCreateOverride(state.selectedSegment);
+                    onChange={(hex) => state.modifyEditable((s) => {
+                        if (segment >= s.segments) return;
+                        const segmentOverride = s.getOrCreateOverride(segment);
                         segmentOverride.setColor(hex);
                         if (segmentOverride.isIdentity()) s.removeOverride(segmentOverride.index);
                     })}

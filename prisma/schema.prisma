@@ -73,6 +73,8 @@ model ForumUser {
   role           String         @default("member") // member | mod | admin
   bannedAt       DateTime?
   earlyAccess    Boolean        @default(false) // a DISCORD_EARLY_ACCESS_ROLES role: may enter while the forum is locked
+  displayName    String?        @unique // chosen name (Minecraft rules); when set, the sync keeps `username` equal to it
+  nameColors     String[]       @default([]) // staff and early access: Discord role colors (1 plain, 2 gradient, 3 holographic)
   createdAt      DateTime       @default(now())
   threads        Thread[]
   posts          Post[]
@@ -113,6 +115,7 @@ model Thread {
   lastPostAt DateTime @default(now())
   replyCount Int      @default(0)
   tags       String[] @default([]) // see TAGS in src/lib/forum/schemas.ts
+  labels     String[] @default([]) // staff only, see LABELS in src/lib/forum/schemas.ts
   category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   author     ForumUser     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   posts      Post[]

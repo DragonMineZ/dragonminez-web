@@ -57,16 +57,19 @@ export async function loadForumUser(context: Pick<APIContext, "locals" | "reques
       const discordId = discordIdOf(clerkUser);
       // The same name the HairSalon shows, so a person is one name across the site.
       const web = await prisma.user.findUnique({ where: { clerk_id: userId }, select: { username: true, avatar_url: true } });
-      const username = web?.username || clerkUser.username || clerkUser.firstName || `user_${userId.slice(-8)}`;
+      // A chosen display name (/forum/act/name) wins over it.
+      const username = row?.displayName || web?.username || clerkUser.username || clerkUser.firstName || `user_${userId.slice(-8)}`;
       const avatarUrl = web?.avatar_url || clerkUser.imageUrl || null;
-      const access = discordId ? await discordAccess(discordId) : { level: null, early: false };
+      const access = discordId ? await discordAccess(discordId) : { level: null, early: false, colors: [] };
       // Discord could not be asked: keep what this person already had instead of locking them out for a few minutes.
       const role = access === undefined && row ? row.role : roleOf(discordId, access?.level ?? null, process.env.ADMIN_DISCORD_IDS);
       const earlyAccess = access === undefined ? (row?.earlyAccess ?? false) : access.early;
+      // Discord role colors on the name for staff and early access only; everyone else keeps the plain name.
+      const nameColors = access === undefined ? (row?.nameColors ?? []) : role !== "member" || earlyAccess ? access.colors : [];
       row = await prisma.forumUser.upsert({
         where: { clerkId: userId },
-        update: { discordId, username, avatarUrl, role, earlyAccess, syncedAt: new Date() },
-        create: { clerkId: userId, discordId, username, avatarUrl, role, earlyAccess },
+        update: { discordId, username, avatarUrl, role, earlyAccess, nameColors, syncedAt: new Date() },
+        create: { clerkId: userId, discordId, username, avatarUrl, role, earlyAccess, nameColors },
       });
     }
   } catch (err) {

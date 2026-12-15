@@ -5,6 +5,7 @@ import CopyAddress from "@/components/forum/CopyAddress.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { excerpt } from "@/lib/forum/text.ts";
+import UserName from "@/components/forum/UserName.astro";
 
 const PAGE_SIZE = 20;
 const lang = getLang(Astro.request);
@@ -31,13 +32,13 @@ const servers = await prisma.server.findMany({
   orderBy: { bumpedAt: "desc" },
   skip: (page - 1) * PAGE_SIZE,
   take: PAGE_SIZE,
-  include: { owner: { select: { id: true, username: true } }, thread: { select: { replyCount: true } } },
+  include: { owner: { select: { id: true, username: true, nameColors: true } }, thread: { select: { replyCount: true } } },
 });
 const featured = browsing && page === 1
   ? await prisma.server.findMany({
       where: { status: "approved", featured: true },
       orderBy: { bumpedAt: "desc" },
-      include: { owner: { select: { id: true, username: true } }, thread: { select: { replyCount: true } } },
+      include: { owner: { select: { id: true, username: true, nameColors: true } }, thread: { select: { replyCount: true } } },
     })
   : [];
 const sections = [
@@ -113,7 +114,7 @@ const field = "rounded-xl border border-white/10 bg-background px-3 py-2 text-fo
             <CopyAddress address={s.address} />
             <p class="text-xs text-muted">
               {t(lang, "forum.by")}
-              <a href={`/forum/u/${s.owner.id}`} class="hover:text-foreground">{s.owner.username}</a> ·
+              <UserName user={s.owner} class="hover:text-foreground" /> ·
               {t(lang, s.thread.replyCount === 1 ? "forum.reply1" : "forum.replies", { count: s.thread.replyCount })}
             </p>
           </article>

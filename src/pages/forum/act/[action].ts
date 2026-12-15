@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 import { allowsReplies, canRemoveThread, canSeeThread, isStaff, rateLimit, requireUser } from "@/lib/forum/guard.ts";
 import { notify } from "@/lib/forum/notify.ts";
 import { prisma } from "@/lib/prisma.ts";
-import { replySchema, reportSchema } from "@/lib/forum/schemas.ts";
+import { displayNameSchema, labelSchema, replySchema, reportSchema } from "@/lib/forum/schemas.ts";
 import { postPage } from "@/lib/forum/links.ts";
 import { safeNext } from "@/lib/forum/redirect.ts";
 
@@ -31,6 +31,40 @@ export const POST: APIRoute = async (context) => {
   const page = new URL(back, "http://x").searchParams.get("page");
   const to = (params: Record<string, string | number> = {}, hash = "") => go(backTo(back, { ...(page ? { page } : {}), ...params }, hash));
   const action = context.params.action;
+
+  // Display name: Minecraft rules, unique (any case) among shown names. Blank = back to the Discord name on the next sync.
+  if (action === "name") {
+    const profile = `/forum/u/${user.id}`;
+    const parsed = displayNameSchema.safeParse(str("displayName"));
+    if (!parsed.success) return go(`${profile}?err=${parsed.error.issues[0].message === "reserved" ? "reserved" : "format"}`);
+    if (!rateLimit(`name:${user.id}`, 3, 60 * 60_000)) return go(`${profile}?err=rate`);
+    const name = parsed.data;
+    if (!name) {
+      await prisma.forumUser.update({ where: { id: user.id }, data: { displayName: null, syncedAt: new Date(0) } });
+      return go(`${profile}?saved`);
+    }
+    const taken = await prisma.forumUser.findFirst({
+      where: { id: { not: user.id }, OR: [{ username: { equals: name, mode: "insensitive" } }, { displayName: { equals: name, mode: "insensitive" } }] },
+      select: { id: true },
+    });
+    if (taken) return go(`${profile}?err=taken`);
+    const saved = await prisma.forumUser
+      .update({ where: { id: user.id }, data: { displayName: name, username: name } })
+      .then(() => true, () => false); // unique displayName: lost a race for the same name
+    return go(`${profile}?${saved ? "saved" : "err=taken"}`);
+  }
+
+  // Staff labels (AI generated...): moderators and admins toggle them on a thread.
+  if (action === "label") {
+    if (!staff) return forbidden();
+    const label = labelSchema.safeParse(str("label"));
+    const thread = await prisma.thread.findUnique({ where: { id: id("threadId") }, select: { id: true, labels: true } });
+    if (!thread || !label.success) return new Response("Not found", { status: 404 });
+    const on = str("value") === "1";
+    const labels = on ? [...new Set([...thread.labels, label.data])] : thread.labels.filter((l) => l !== label.data);
+    await prisma.thread.update({ where: { id: thread.id }, data: { labels } });
+    return to();
+  }
 
   // Staff actions on a thread.
   if (action === "pin" || action === "lock" || action === "archive" || action === "delete-thread") {
@@ -81,8 +115,9 @@ export const POST: APIRoute = async (context) => {
   }
 
   if (action === "like") {
-    if (post.authorId === user.id || post.deletedAt) return keepPage({ err: "like" });
-    if (!rateLimit(`like:${user.id}`, 30, 60_000)) return keepPage({ err: "rate" });
+    const json = context.request.headers.get("accept")?.includes("application/json");
+    if (post.authorId === user.id || post.deletedAt) return json ? Response.json({ err: "like" }, { status: 403 }) : keepPage({ err: "like" });
+    if (!rateLimit(`like:${user.id}`, 30, 60_000)) return json ? Response.json({ err: "rate" }, { status: 429 }) : keepPage({ err: "rate" });
     const removed = await prisma.forumLike.deleteMany({ where: { userId: user.id, postId: post.id } });
     if (removed.count === 0) {
       await prisma.forumLike.create({ data: { userId: user.id, postId: post.id } }).catch(() => {});
@@ -92,7 +127,12 @@ export const POST: APIRoute = async (context) => {
       });
       if (!earlier) await notify({ userId: post.authorId, actorId: user.id, type: "like", threadId: post.threadId, postId: post.id });
     }
-    return keepPage();
+    if (!json) return keepPage();
+    const [liked, count] = await Promise.all([
+      prisma.forumLike.count({ where: { userId: user.id, postId: post.id } }),
+      prisma.forumLike.count({ where: { postId: post.id } }),
+    ]);
+    return Response.json({ liked: liked > 0, count });
   }
 
   if (action === "report") {

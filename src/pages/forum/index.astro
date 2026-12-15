@@ -3,6 +3,7 @@ import Layout from "@/layouts/ForumLayout.astro";
 import { prisma } from "@/lib/prisma.ts";
 import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
 import { CATEGORY_ICONS as icons } from "@/lib/forum/links.ts";
+import UserName from "@/components/forum/UserName.astro";
 
 const lang = getLang(Astro.request);
 
@@ -29,7 +30,7 @@ const newest = await prisma.thread.findMany({
   where: visible,
   orderBy: { createdAt: "desc" },
   take: 5,
-  include: { author: { select: { id: true, username: true } } },
+  include: { author: { select: { id: true, username: true, nameColors: true } } },
 });
 ---
 
@@ -73,7 +74,7 @@ const newest = await prisma.thread.findMany({
           <li class="flex items-center justify-between gap-4 px-5 py-3 hover:bg-white/5 transition-colors">
             <a href={`/forum/t/${th.id}`} class="font-medium truncate">{th.title}</a>
             <span class="text-sm text-muted shrink-0">
-              <a href={`/forum/u/${th.author.id}`} class="hover:text-foreground">{th.author.username}</a> · {timeAgo(lang, th.createdAt)}
+              <UserName user={th.author} class="hover:text-foreground" /> · {timeAgo(lang, th.createdAt)}
             </span>
           </li>
         ))}

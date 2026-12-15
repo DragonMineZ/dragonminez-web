@@ -10,9 +10,9 @@ const ADMINISTRATOR = 1n << 3n;
 const MEMBER_TTL = 5 * 60_000;
 const GUILD_TTL = 10 * 60_000;
 
-interface GuildInfo {
+export interface GuildInfo {
     ownerId: string;
-    roles: Map<string, { name: string; permissions: bigint }>;
+    roles: Map<string, { name: string; permissions: bigint; position: number; colors: string[] }>;
 }
 
 const memberCache = new Map<string, { value: boolean; expires: number }>();
@@ -55,16 +55,42 @@ async function guildInfo(guildId: string, token: string): Promise<GuildInfo | nu
     if (guildCache && guildCache.expires > Date.now()) return guildCache.value;
     const { data } = await discord(`/guilds/${guildId}`, token);
     if (!data) return null;
-    const roles = new Map<string, { name: string; permissions: bigint }>();
+    const roles: GuildInfo["roles"] = new Map();
     for (const role of data.roles ?? []) {
         roles.set(String(role.id), {
             name: String(role.name ?? "").toLowerCase(),
             permissions: BigInt(role.permissions ?? "0"),
+            position: Number(role.position ?? 0),
+            colors: roleColors(role),
         });
     }
     const value = { ownerId: String(data.owner_id ?? ""), roles };
     guildCache = { value, expires: Date.now() + GUILD_TTL };
     return value;
+}
+
+const hex = (n: unknown): string | null =>
+    typeof n === "number" && Number.isInteger(n) && n > 0 && n <= 0xffffff ? `#${n.toString(16).padStart(6, "0")}` : null;
+
+type RoleColorFields = { color?: unknown; colors?: { primary_color?: unknown; secondary_color?: unknown; tertiary_color?: unknown } | null };
+
+/** A Discord role's colors: [] = none, 1 = plain, 2 = gradient, 3 = holographic. Pure, so tests can import it. */
+export function roleColors(role: RoleColorFields): string[] {
+    const primary = hex(role.colors?.primary_color ?? role.color);
+    if (!primary) return [];
+    const secondary = hex(role.colors?.secondary_color);
+    const tertiary = secondary ? hex(role.colors?.tertiary_color) : null;
+    return [primary, secondary, tertiary].filter((c): c is string => c !== null);
+}
+
+/** The colors Discord shows on a member's name: their highest role that has a color. Pure, so tests can import it. */
+export function nameColorsOf(memberRoleIds: string[], guild: GuildInfo): string[] {
+    let best: { position: number; colors: string[] } | undefined;
+    for (const id of memberRoleIds) {
+        const role = guild.roles.get(String(id));
+        if (role && role.colors.length > 0 && (!best || role.position > best.position)) best = role;
+    }
+    return best?.colors ?? [];
 }
 
 export function discordIdOf(user: User | null): string | null {
@@ -106,19 +132,23 @@ export function hasRole(memberRoleIds: string[], guild: GuildInfo, roles: string
     });
 }
 
-export type DiscordAccess = { level: StaffLevel | null; early: boolean };
+export type DiscordAccess = { level: StaffLevel | null; early: boolean; colors: string[] };
 
 /** `null` when the lookup itself failed (Discord unreachable), so callers can keep what they knew. */
 async function lookup(discordId: string): Promise<DiscordAccess | null> {
     const { token, guildId, roles, earlyRoles } = settings();
-    if (!token || !guildId) return { level: null, early: false };
+    if (!token || !guildId) return { level: null, early: false, colors: [] };
     const member = await discord(`/guilds/${guildId}/members/${discordId}`, token);
-    if (member.status === 404) return { level: null, early: false };
+    if (member.status === 404) return { level: null, early: false, colors: [] };
     if (!member.data) return null;
     const guild = await guildInfo(guildId, token);
     if (!guild) return null;
     const memberRoles = (member.data.roles ?? []).map(String);
-    return { level: levelOf(discordId, memberRoles, guild, roles), early: hasRole(memberRoles, guild, earlyRoles) };
+    return {
+        level: levelOf(discordId, memberRoles, guild, roles),
+        early: hasRole(memberRoles, guild, earlyRoles),
+        colors: nameColorsOf(memberRoles, guild),
+    };
 }
 
 /**

@@ -7,12 +7,13 @@ import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { canSeeThread, isStaff, requireUser } from "@/lib/forum/guard.ts";
 import { renderMarkdown } from "@/lib/forum/text.ts";
 import { readPendingEdit } from "@/lib/forum/servers.ts";
+import UserName from "@/components/forum/UserName.astro";
 
 const lang = getLang(Astro.request);
 const user = Astro.locals.user;
 const id = /^\d{1,9}$/.test(Astro.params.id ?? "") ? Number(Astro.params.id) : 0;
 const server = id
-  ? await prisma.server.findUnique({ where: { id }, include: { owner: { select: { id: true, username: true } }, thread: { include: { server: true } } } })
+  ? await prisma.server.findUnique({ where: { id }, include: { owner: { select: { id: true, username: true, nameColors: true } }, thread: { include: { server: true } } } })
   : null;
 if (!server || !canSeeThread(server.thread, user)) return Astro.rewrite("/404");
 const staff = isStaff(user);
@@ -76,7 +77,7 @@ const changes = pending
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
         <CopyAddress address={server.address} />
         <span>{server.languageOther ?? t(lang, `servers.lang.${server.language}`)}</span>
-        <span>{t(lang, "forum.by")} <a href={`/forum/u/${server.owner.id}`} class="hover:text-foreground">{server.owner.username}</a></span>
+        <span>{t(lang, "forum.by")} <UserName user={server.owner} class="hover:text-foreground" /></span>
         {server.discordInvite && (
           <a href={server.discordInvite} rel="nofollow ugc noopener" target="_blank" class="text-[#f97316] hover:underline">{t(lang, "servers.invite")}</a>
         )}

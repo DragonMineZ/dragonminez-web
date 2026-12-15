@@ -27,10 +27,10 @@ test("levelOf: owner and Administrator permission are admin, DISCORD_MODERATOR_R
   const guild = {
     ownerId: "100",
     roles: new Map([
-      ["1", { name: "@everyone", permissions: 0n }],
-      ["2", { name: "moderator", permissions: 0n }],
-      ["3", { name: "boss", permissions: 8n }],
-      ["4", { name: "helper", permissions: 1n << 13n }],
+      ["1", { name: "@everyone", permissions: 0n, position: 0, colors: [] }],
+      ["2", { name: "moderator", permissions: 0n, position: 0, colors: [] }],
+      ["3", { name: "boss", permissions: 8n, position: 0, colors: [] }],
+      ["4", { name: "helper", permissions: 1n << 13n, position: 0, colors: [] }],
     ]),
   };
   assert.equal(levelOf("100", [], guild, ["moderator"]), "admin", "server owner");
@@ -43,7 +43,7 @@ test("levelOf: owner and Administrator permission are admin, DISCORD_MODERATOR_R
 });
 
 test("hasRole: early access roles match by id or name, nothing else", () => {
-  const guild = { ownerId: "100", roles: new Map([["7", { name: "benefactor", permissions: 0n }], ["8", { name: "member", permissions: 0n }]]) };
+  const guild = { ownerId: "100", roles: new Map([["7", { name: "benefactor", permissions: 0n, position: 0, colors: [] }], ["8", { name: "member", permissions: 0n, position: 0, colors: [] }]]) };
   assert.equal(hasRole(["7"], guild, ["7"]), true, "role id");
   assert.equal(hasRole(["7"], guild, ["benefactor"]), true, "role name");
   assert.equal(hasRole(["8"], guild, ["7", "benefactor"]), false, "other role");

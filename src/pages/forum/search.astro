@@ -6,6 +6,7 @@ import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
 import { isStaff, rateLimit } from "@/lib/forum/guard.ts";
 import { likeEscape, normalizeQuery, PAGE_SIZE } from "@/lib/forum/links.ts";
 import { excerpt } from "@/lib/forum/text.ts";
+import UserName from "@/components/forum/UserName.astro";
 
 const lang = getLang(Astro.request);
 const user = Astro.locals.user;
@@ -40,7 +41,7 @@ const found = searching
       take: PAGE_SIZE,
       include: {
         category: { select: { slug: true } },
-        author: { select: { id: true, username: true } },
+        author: { select: { id: true, username: true, nameColors: true } },
         posts: { where: { deletedAt: null, body: match! }, orderBy: { id: "asc" }, take: 1, select: { body: true } },
       },
     })
@@ -75,7 +76,7 @@ const results = await Promise.all(
             <a href={`/forum/t/${th.id}`} class="font-semibold hover:underline break-words">{th.title}</a>
             <p class="text-xs text-muted">
               {t(lang, `cat.${th.category.slug}.name`)} · {t(lang, "forum.by")}
-              <a href={`/forum/u/${th.author.id}`} class="hover:text-foreground">{th.author.username}</a> · {timeAgo(lang, th.lastPostAt)}
+              <UserName user={th.author} class="hover:text-foreground" /> · {timeAgo(lang, th.lastPostAt)}
             </p>
             {text && <p class="text-sm text-muted break-words">{text}</p>}
           </li>

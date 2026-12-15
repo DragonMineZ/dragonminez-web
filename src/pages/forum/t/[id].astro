@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { allowsReplies, canEditThread, canRemoveThread, canSeeThread, isStaff } from "@/lib/forum/guard.ts";
 import { renderMarkdown } from "@/lib/forum/text.ts";
+import { LABELS } from "@/lib/forum/schemas.ts";
 
 const lang = getLang(Astro.request);
 const user = Astro.locals.user;
@@ -82,6 +83,11 @@ const controls = [
               <span class="material-symbols-rounded text-base">inventory_2</span>{t(lang, "forum.archived")}
             </span>
           )}
+          {thread.labels.map((label) => (
+            <span class="flex items-center gap-1 rounded-md bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300" title={t(lang, `label.${label}.hint`)}>
+              <span class="material-symbols-rounded text-base">smart_toy</span>{t(lang, `label.${label}`)}
+            </span>
+          ))}
           {thread.tags.map((tag) => (
             <a href={`${catHref}?tag=${tag}`} class="rounded-full border border-white/10 px-2 py-0.5 text-xs text-muted hover:text-foreground">{t(lang, `tag.${tag}`)}</a>
           ))}
@@ -100,6 +106,18 @@ const controls = [
             <button class={btn}>{t(lang, c.label)}</button>
           </form>
         ))}
+        {LABELS.map((label) => {
+          const on = thread.labels.includes(label);
+          return (
+            <form method="post" action="/forum/act/label">
+              <input type="hidden" name="threadId" value={thread.id} />
+              <input type="hidden" name="label" value={label} />
+              <input type="hidden" name="value" value={on ? "0" : "1"} />
+              <input type="hidden" name="back" value={back} />
+              <button class={btn}>{t(lang, on ? "label.remove" : "label.add", { label: t(lang, `label.${label}`) })}</button>
+            </form>
+          );
+        })}
         {removable && (
           <form method="post" action="/forum/act/delete-thread" onsubmit={`return confirm(${JSON.stringify(t(lang, "forum.deleteThread.confirm"))})`}>
             <input type="hidden" name="threadId" value={thread.id} />

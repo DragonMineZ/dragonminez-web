@@ -7,6 +7,18 @@ const body = z.string().trim().min(1).max(5000);
 export const TAGS = ["multiplayer", "races", "transformations", "skills", "addons", "art"] as const;
 const tags = z.array(z.enum(TAGS)).max(3).default([]).transform((v) => [...new Set(v)]);
 
+// Staff labels: only moderators and admins put them on a thread (labels are `label.<name>`), stored apart from `tags`.
+export const LABELS = ["ai_generated"] as const;
+export const labelSchema = z.enum(LABELS);
+
+// Display name, Minecraft rules: 3 to 16 letters, digits or underscores. Blank = back to the Discord name.
+export const RESERVED_NAMES = ["admin", "administrator", "moderator", "mod", "staff", "dragonminez", "system"];
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^[A-Za-z0-9_]{3,16}$/.test(v), "format")
+  .refine((v) => !RESERVED_NAMES.includes(v.toLowerCase()), "reserved");
+
 export const threadSchema = z.object({
   title: z.string().trim().min(5).max(120),
   body,

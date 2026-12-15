@@ -13,6 +13,7 @@ export interface Translations {
     confirm: string;
     back: string;
     platform: string;
+    downloadFrom: string;
     connectionError: string;
   };
   nav: {
@@ -28,7 +29,10 @@ export interface Translations {
     hero: {
       title: string;
       subtitle: string;
+      subtitle2: string;
       cta: string;
+      latest: string;
+      caption: string;
     };
     aurora: {
       tag: string;
@@ -303,6 +307,30 @@ export interface Translations {
     statusCopiedStrand: string;
     statusInvalidCode: string;
     statusLimit: string;
+    mixed: string;
+    strandsSelected: string;
+    strandsLimited: string;
+    statusStrandLimit: string;
+    sectionGenerate: string;
+    generateInfo: string;
+    generateTarget: string;
+    generateAll: string;
+    generate: string;
+    keepColor: string;
+    keepColorHint: string;
+    formColor: string;
+    formColorHint: string;
+    helpBox: string;
+    helpMulti: string;
+    raceMode: string;
+    modeHair: string;
+    modeHorns: string;
+    modeAntennae: string;
+    titleHair: string;
+    titleHorns: string;
+    titleAntennae: string;
+    sectionHorns: string;
+    sectionAntennae: string;
     loadError: string;
     webglError: string;
     background: string;

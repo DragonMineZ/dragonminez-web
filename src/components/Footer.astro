@@ -6,9 +6,11 @@ import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
 import Tooltip from "./ui/Tooltip";
 
 const currentYear = new Date().getFullYear();
+// The background is replaceable so the footer can sit over the Lookout night scene.
+const { class: background = "bg-[#1c1b22] border-t border-white/5" } = Astro.props;
 ---
 
-<footer class="w-full bg-[#1c1b22] text-white py-16 px-6 md:px-8 border-t border-white/5">
+<footer class:list={["w-full text-white py-16 px-6 md:px-8", background]}>
   <div class="max-w-4xl mx-auto flex flex-col items-center text-center gap-4">
     
     <!-- ── Marca -->

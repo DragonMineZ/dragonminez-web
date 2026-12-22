@@ -50,5 +50,6 @@ export default defineConfig({
   },
   adapter: node({ mode: "standalone" }),
   output: "server",
+  redirects: { '/vote': '/' },
   devToolbar: { enabled: false },
 });

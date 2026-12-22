@@ -23,11 +23,11 @@ const roles = await prisma.communityRole.findMany({
   include: { users: { orderBy: { userId: "asc" }, include: { user: { select: { id: true, username: true } } } } },
 });
 
-const card = "rounded-2xl border border-white/10 bg-surface p-5";
-const input = "rounded-xl border border-white/10 bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-[#f97316]";
-const btn = "rounded-xl border border-white/10 px-3 py-2 text-sm hover:bg-white/5 transition-colors";
-const primary = "rounded-xl bg-[#f97316] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 transition";
-const colorInput = "h-10 w-14 cursor-pointer rounded-lg border border-white/10 bg-background p-1";
+const card = "rounded-2xl border border-line bg-surface p-5";
+const input = "rounded-xl border border-line bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-accent";
+const btn = "rounded-xl border border-line px-3 py-2 text-sm hover:bg-hover transition-colors";
+const primary = "rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-[filter] hover:brightness-110";
+const colorInput = "h-10 w-14 cursor-pointer rounded-lg border border-line bg-background p-1";
 ---
 
 <Layout title={t(lang, "roles.title")} noindex>
@@ -36,14 +36,14 @@ const colorInput = "h-10 w-14 cursor-pointer rounded-lg border border-white/10 b
       <a href="/forum/mod" class="hover:text-foreground">{t(lang, "mod.title")}</a><span>/</span><span>{t(lang, "roles.title")}</span>
     </nav>
     <header>
-      <h1 class="text-2xl font-bold">{t(lang, "roles.title")}</h1>
+      <h1 class="text-2xl font-semibold">{t(lang, "roles.title")}</h1>
       <p class="text-muted">{t(lang, "roles.sub")}</p>
     </header>
     {err && <p class="rounded-xl border border-error/40 bg-error-glass px-4 py-2 text-sm text-error" role="alert">{err}</p>}
-    {msg && <p class="rounded-xl border border-white/10 bg-surface px-4 py-2 text-sm">{msg}</p>}
+    {msg && <p class="rounded-xl border border-line bg-surface px-4 py-2 text-sm">{msg}</p>}
 
     <section class={`${card} space-y-3`}>
-      <h2 class="font-bold">{t(lang, "roles.new")}</h2>
+      <h2 class="font-semibold">{t(lang, "roles.new")}</h2>
       <form method="post" action="/forum/mod/role-create" class="flex flex-wrap items-end gap-3">
         <input type="hidden" name="back" value="/forum/mod/roles" />
         <label class="text-sm text-muted">{t(lang, "roles.name")}
@@ -58,7 +58,7 @@ const colorInput = "h-10 w-14 cursor-pointer rounded-lg border border-white/10 b
 
     {roles.length > 0 && (
       <section class={`${card} space-y-3`}>
-        <h2 class="font-bold">{t(lang, "roles.give")}</h2>
+        <h2 class="font-semibold">{t(lang, "roles.give")}</h2>
         <form method="post" action="/forum/mod/role-give" class="flex flex-wrap items-end gap-3">
           <input type="hidden" name="back" value="/forum/mod/roles" />
           <label class="text-sm text-muted">{t(lang, "roles.username")}
@@ -101,13 +101,13 @@ const colorInput = "h-10 w-14 cursor-pointer rounded-lg border border-white/10 b
             ) : (
               <ul class="flex flex-wrap gap-2">
                 {r.users.map((u) => (
-                  <li class="flex items-center gap-1 rounded-full border border-white/10 bg-background py-1 pl-3 pr-1 text-sm">
+                  <li class="flex items-center gap-1 rounded-full border border-line bg-background py-1 pl-3 pr-1 text-sm">
                     <a href={`/forum/u/${u.user.id}`} class="hover:underline">{u.user.username}</a>
                     <form method="post" action="/forum/mod/role-remove">
                       <input type="hidden" name="back" value="/forum/mod/roles" />
                       <input type="hidden" name="roleId" value={r.id} />
                       <input type="hidden" name="userId" value={u.user.id} />
-                      <button class="flex size-6 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-foreground" title={t(lang, "roles.remove")} aria-label={t(lang, "roles.remove")}>
+                      <button class="flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-foreground" title={t(lang, "roles.remove")} aria-label={t(lang, "roles.remove")}>
                         <span class="material-symbols-rounded text-base">close</span>
                       </button>
                     </form>

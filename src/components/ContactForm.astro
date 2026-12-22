@@ -4,7 +4,7 @@ import { TOPICS } from "../lib/contact";
 
 const topicLabels: Record<(typeof TOPICS)[number], string> = { partnership: "Partnership", inquiry: "General inquiry", other: "Other" };
 const notices = {
-  sent: "Thanks! We got your message and will answer by email.",
+  sent: "Thanks. We got your message and will answer by email.",
   invalid: "Please check the form: a name, a valid email and a message of at least 10 characters.",
   limit: "Too many messages from here. Try again in a few minutes.",
   config: "The contact form isn't connected yet. Reach us on Discord meanwhile.",
@@ -33,13 +33,13 @@ const notice = Object.hasOwn(notices, result) ? notices[result as keyof typeof n
 </form>
 
 <style>
-  .display { font-family: var(--font-display, inherit); font-weight: 800; letter-spacing: -0.03em; }
+  .display { font-family: var(--font-display, inherit); font-weight: 700; letter-spacing: -0.02em; }
   .field { display: grid; gap: 0.3rem; font-size: 0.8rem; color: rgb(255 255 255 / 0.8); }
   .field input, .field select, .field textarea { border-radius: 0.75rem; border: 1px solid rgb(255 255 255 / 0.18); background: rgb(0 0 0 / 0.45); padding: 0.55rem 0.8rem; color: #fff; font-size: 0.95rem; }
   .field select option { background: #15151c; }
   .field :focus { outline: 2px solid #f97316; outline-offset: 1px; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   #contact { scroll-margin-top: 30vh; }
-  .send { display: inline-flex; align-items: center; border-radius: 9999px; background: #f97316; padding: 0.5rem 1.1rem; color: #fff; font-weight: 700; transition: background 0.2s, transform 0.2s; }
-  .send:hover { background: #fb8a3c; transform: translateY(-2px); }
+  .send { display: inline-flex; align-items: center; min-height: 2.75rem; border-radius: 0.75rem; background: var(--accent); padding: 0.5rem 1.25rem; color: var(--on-accent); font-weight: 600; transition: background 0.15s; }
+  .send:hover { background: #fb8a3c; }
 </style>

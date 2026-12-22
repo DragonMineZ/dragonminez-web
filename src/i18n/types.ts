@@ -51,12 +51,6 @@ export interface Translations {
       title: string;
       description: string;
     };
-    vote: {
-      tag: string;
-      title: string;
-      description: string;
-      cta: string;
-    };
     gallery: {
       title: string;
       description: string;
@@ -170,6 +164,7 @@ export interface Translations {
     title500: string;
     desc500: string;
     goHome: string;
+    retry: string;
     api: {
       alreadyExists: string;
       recordNotFound: string;
@@ -337,23 +332,6 @@ export interface Translations {
     backgroundPlain: string;
     backgroundTimeChamber: string;
     backgroundNamek: string;
-  };
-  votepage: {
-    title: string;
-    before_start_title: string;
-    before_start_desc: string;
-    schedule_text: string;
-    vote_button: string;
-    zamasu_desc: string;
-    moro_desc: string;
-    tsufuru_desc: string;
-    confirm_title: string;
-    confirm_desc: string;
-    success_title: string;
-    success_desc: string;
-    stats_title: string;
-    stats_desc: string;
-    total_votes: string;
   };
 }
 

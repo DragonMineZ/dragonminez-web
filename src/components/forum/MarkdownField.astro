@@ -11,7 +11,7 @@ const { name = "body", value = "", rows = 8, label, required = true } = Astro.pr
   required?: boolean;
 };
 const lang = getLang(Astro.request);
-const tab = "rounded-lg px-3 py-1 text-sm font-medium text-muted hover:text-foreground data-[active]:bg-[#f97316] data-[active]:text-white";
+const tab = "rounded-lg px-3 py-1 text-sm font-medium text-muted hover:text-foreground data-[active]:bg-line data-[active]:text-foreground";
 // [action, icon, shortcut key]; actions are applied by the script below.
 const tools: [string, string, string?][][] = [
   [["undo", "undo"], ["redo", "redo"]],
@@ -24,7 +24,7 @@ const tools: [string, string, string?][][] = [
 <div data-md data-empty={t(lang, "forum.previewEmpty")} data-failed={t(lang, "forum.previewFailed")} data-image-url={t(lang, "md.imageUrl")} data-link-url={t(lang, "md.linkUrl")}>
   {label && (
     <span class="block text-sm text-muted mb-1">
-      {label} {required && <span class="text-[#f97316]" aria-hidden="true">*</span>}
+      {label} {required && <span class="text-accent-text" aria-hidden="true">*</span>}
     </span>
   )}
   <div class="hidden flex-wrap items-center gap-2 mb-2" data-md-bar>
@@ -35,14 +35,14 @@ const tools: [string, string, string?][][] = [
     <div class="flex flex-wrap items-center rounded-xl bg-background p-1" role="toolbar" data-md-tools>
       {tools.map((group, gi) => (
         <>
-          {gi > 0 && <span class="mx-1 h-5 w-px bg-white/10" aria-hidden="true" />}
+          {gi > 0 && <span class="mx-1 h-5 w-px bg-line" aria-hidden="true" />}
           {group.map(([action, icon, key]) => (
             <button
               type="button"
               data-md-do={action}
               title={t(lang, `md.${action}`) + (key ? ` (Ctrl+${key.toUpperCase()})` : "")}
               aria-label={t(lang, `md.${action}`)}
-              class="grid size-8 place-items-center rounded-lg text-muted hover:bg-white/10 hover:text-foreground"
+              class="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-foreground"
             >
               <span class="material-symbols-rounded text-xl" aria-hidden="true">{icon}</span>
             </button>
@@ -57,9 +57,9 @@ const tools: [string, string, string?][][] = [
     required={required}
     maxlength="5000"
     aria-label={label}
-    class="w-full rounded-xl border border-white/10 bg-background px-4 py-3 text-foreground outline-none transition-colors focus:border-[#f97316] resize-y"
+    class="w-full rounded-xl border border-line bg-background px-4 py-3 text-foreground outline-none transition-colors focus:border-accent resize-y"
     data-md-input>{value}</textarea>
-  <div class="hidden rounded-xl border border-white/10 bg-background px-4 py-3 min-h-24 prose-forum" data-md-out></div>
+  <div class="hidden rounded-xl border border-line bg-background px-4 py-3 min-h-24 prose-forum" data-md-out></div>
   <p class="mt-1 text-xs text-muted">{t(lang, "md.hint")}</p>
 </div>
 

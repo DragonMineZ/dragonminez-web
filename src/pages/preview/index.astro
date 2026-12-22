@@ -22,14 +22,14 @@ const stats = [
 ];
 // Placeholder chat until the real dialogue screen is in.
 const dialogue = [
-  { who: "Korin", text: "Oi oi oi, free template for chat." },
-  { who: "You", text: "To-do: big ahh dialogue screen (tbd)." },
-  { who: "Korin", text: "Senzu ben?" },
+  { who: "Korin", text: "You climbed the whole tower for a senzu bean?" },
+  { who: "You", text: "I came to train." },
+  { who: "Korin", text: "Then catch me first." },
 ];
 const supporters = await getSupporters();
 ---
 
-<Layout footer={false}>
+<Layout footer={false} hero>
   <Loader />
   <div id="journey" class="relative" data-frames={JSON.stringify(frames)}>
     <!-- The scene stays pinned while the stops (and the footer) scroll over it. -->
@@ -42,13 +42,18 @@ const supporters = await getSupporters();
     <main>
       <!-- 1. Kami's Lookout -->
       <section class="stop stop-hero" data-scene="lookout">
-        <div class="hero-copy mx-auto text-center">
-          <h1 class="display text-5xl md:text-7xl text-white shadow-text">A new era of modding</h1>
-          <p class="hero-subtitle mt-5 inline-block text-white text-base md:text-lg">Experience Dragon Ball and Minecraft together in an immersive experience.</p>
+        <div class="hero-copy">
+          <h1 class="display text-4xl md:text-6xl text-white">Become a Dragon Ball fighter in Minecraft</h1>
+          <p class="mt-4 max-w-md text-base md:text-lg text-white/90">Pick a race, train with the masters and fight through the Z saga.</p>
+          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <!-- Opens the header's download dialog. -->
+            <button type="button" onclick="document.getElementById('download-open').click()" class="pill pill-solid cursor-pointer">Download the mod</button>
+            <p class="text-sm text-white/90"><span class="font-silkscreen text-base text-white">1.3M</span> downloads</p>
+          </div>
         </div>
         <!-- Opens the End of Z patch notes (moves to the forum announcement once the forum is public). -->
         <button type="button" onclick="dispatchEvent(new Event('dmz:patch-notes'))" class="hero-badge hidden lg:flex absolute top-28 right-8 xl:right-12 flex-col items-center gap-1 cursor-pointer">
-          <span class="font-silkscreen text-xs tracking-wider uppercase text-white [text-shadow:0_2px_0_rgb(20_10_30/0.8)]" data-i18n="home.hero.latest">Última Actualización</span>
+          <span class="text-sm font-medium text-white [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]" data-i18n="home.hero.latest">Última Actualización</span>
           <Image src={endofzLogo} alt="End of Z Update" class="h-11 xl:h-12 w-auto object-contain" />
         </button>
         <PatchNotesModal client:idle trigger={false} />
@@ -73,7 +78,7 @@ const supporters = await getSupporters();
       <!-- 3. Customize: the character screen fills most of the stop -->
       <section class="stop">
         <div class="stop-card stop-wide">
-          <div class="glass corner max-w-md text-right">
+          <div class="glass corner max-w-md">
             <h2 class="stop-title">Customize</h2>
             <p class="stop-text">Pick your race, shape your body, choose your colors and style your hair. Make a fighter that is only yours.</p>
             <a href="/hairsalon" class="pill mt-4">Open HairSalon</a>
@@ -85,12 +90,12 @@ const supporters = await getSupporters();
       <!-- 4. Zoom into Korin's sanctuary: a conversation -->
       <section class="stop" data-scene="korin">
         <div class="stop-card glass max-w-2xl ml-auto">
-          <h2 class="stop-title one-line text-right">Immersive Dialogues</h2>
-          <p class="stop-text text-right ml-auto">Remind me to-do: take dialogue screenshots or blend into Blender.</p>
+          <h2 class="stop-title one-line">Immersive dialogues</h2>
+          <p class="stop-text">Talk to the cast: choices, quests and story told in the voice of the series.</p>
           <div class="mt-5 flex flex-col gap-3">
             {dialogue.map((line, i) => (
-              <div class={`bubble ${line.who === "You" ? "self-end bg-[#f97316]/90" : "self-start bg-black/55"}`} style={`--i:${i}`}>
-                <p class="font-silkscreen text-[10px] uppercase tracking-widest text-white/70">{line.who}</p>
+              <div class={`bubble ${line.who === "You" ? "self-end bg-white/20" : "self-start bg-black/55"}`} style={`--i:${i}`}>
+                <p class="text-xs text-white/75">{line.who}</p>
                 <p class="text-white">{line.text}</p>
               </div>
             ))}
@@ -102,7 +107,7 @@ const supporters = await getSupporters();
       <section class="stop">
         <div class="stop-card stop-wide">
           <div class="glass max-w-xl">
-            <h2 class="stop-title">A New UI</h2>
+            <h2 class="stop-title">A new UI</h2>
             <p class="stop-text">Every screen redesigned: stats, skills, forms and menus that look like they belong in the series.</p>
           </div>
           <div class="ui-row">
@@ -115,9 +120,9 @@ const supporters = await getSupporters();
 
       <!-- 6. +100 Combos -->
       <section class="stop">
-        <div class="stop-card glass max-w-4xl ml-auto text-right">
-          <h2 class="stop-title">+100 Combos</h2>
-          <p class="stop-text ml-auto">Chain melee, ki blasts and dashes into more than 100 combos and fighting techniques.</p>
+        <div class="stop-card glass max-w-4xl ml-auto">
+          <h2 class="stop-title">100+ combos</h2>
+          <p class="stop-text">Chain melee, ki blasts and dashes into more than 100 combos and fighting techniques.</p>
           <div class="mt-5 grid gap-3 md:grid-cols-[2fr_1fr]">
             <div class="ph aspect-video">Trailer (self-hosted, plays muted while on screen)</div>
             <div class="grid grid-cols-3 gap-3 md:grid-cols-1">
@@ -135,9 +140,9 @@ const supporters = await getSupporters();
             <p class="stop-text">DragonMineZ is made by fans, for fans.</p>
             <div class="mt-5 grid gap-3">
               {links.map((link) => (
-                <a href={link.href} target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 rounded-2xl border border-white/15 bg-black/45 px-4 py-3 transition-all hover:-translate-y-1 hover:border-white/40">
+                <a href={link.href} target="_blank" rel="noopener noreferrer" class="flex items-center gap-4 rounded-2xl border border-white/15 bg-black/45 px-4 py-3 transition-colors hover:border-white/40">
                   <i class={`${link.icon} w-7 text-center text-2xl text-white`} aria-hidden="true"></i>
-                  <span><span class="block font-bold text-white">{link.name}</span><span class="block text-sm text-white/75">{link.text}</span></span>
+                  <span><span class="block font-semibold text-white">{link.name}</span><span class="block text-sm text-white/75">{link.text}</span></span>
                 </a>
               ))}
             </div>
@@ -149,17 +154,17 @@ const supporters = await getSupporters();
 
       <!-- 8. Credits -->
       <section class="stop">
-        <div class="stop-card glass max-w-3xl ml-auto text-right">
+        <div class="stop-card glass max-w-3xl ml-auto">
           <h2 class="stop-title">Credits</h2>
           <p class="stop-text">Made by the DragonMineZ team and its community.</p>
           <dl class="mt-5 grid gap-x-8 gap-y-4 text-white sm:grid-cols-2">
             {credits.map(({ group, colors, names }) => (
               <div>
                 <dt
-                  class:list={["inline-block font-silkscreen text-sm uppercase tracking-widest text-white/70", colors.length > 0 && "role", colors === holo && "holo"]}
+                  class:list={["inline-block font-silkscreen text-sm text-white/70", colors.length > 0 && "role", colors === holo && "holo"]}
                   style={colors.length > 0 ? `--role: linear-gradient(90deg, ${colors.join(", ")}, ${colors[0]}); --glow: ${colors[0]}` : undefined}
                 >{group.split("&").map((part, i) => [i > 0 && <span class="font-['Onest_Variable'] font-bold">&amp;</span>, part])}</dt>
-                <dd class="mt-1 flex flex-wrap justify-end gap-x-3 gap-y-1 text-white/90">{names.map((name) => <span>{name}</span>)}</dd>
+                <dd class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-white/90">{names.map((name) => <span>{name}</span>)}</dd>
               </div>
             ))}
           </dl>
@@ -198,11 +203,14 @@ const supporters = await getSupporters();
 <style>
   /* Schibsted Grotesk (free, self-hosted) in place of Coolvetica, which has no free web license. */
   #journey { --font-display: "Schibsted Grotesk", "Onest Variable", system-ui, sans-serif; }
-  .display, .stop-title { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; }
+  .display, .stop-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
 
   /* Extra top padding centers each stop in the space under the header. */
   .stop { position: relative; min-height: 120vh; display: flex; align-items: center; padding: 11rem 1.5rem 6rem; }
-  .stop-hero { min-height: 100vh; }
+  .stop-hero { min-height: 100vh; align-items: flex-start; padding-top: 8rem; }
+  /* The copy sits on the open sky left of the temple; the shade keeps white text readable on the bright horizon. */
+  .stop-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, rgb(8 16 30 / 0.78), rgb(8 16 30 / 0.5) 32%, transparent 60%); }
+  @media (max-width: 767px) { .stop-hero::before { background: linear-gradient(rgb(8 16 30 / 0.75), rgb(8 16 30 / 0.45) 50%, transparent 75%); } }
   .stop-end { min-height: 100vh; }
   @media (min-width: 768px) { .stop { padding-inline: 4rem; } }
   .stop-card { width: 100%; } /* widths come from max-w-* on each card */
@@ -211,17 +219,15 @@ const supporters = await getSupporters();
   @media (min-width: 768px) { .corner { position: absolute; z-index: 1; right: 0; bottom: -1.5rem; } .stop-wide .screen { margin-left: 0; } }
   .stop-title { font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1; color: #fff; }
   .stop-text { margin-top: 0.75rem; max-width: 32rem; color: rgb(255 255 255 / 0.95); }
-  .stop-title, .stop-text, .shadow-text { text-shadow: 0 2px 12px rgb(0 0 0 / 0.55); }
-  .text-right .stop-text { margin-left: auto; }
+  .stop-title, .stop-text, .hero-copy { text-shadow: 0 2px 12px rgb(0 0 0 / 0.55); }
 
   /* Dark glass behind every text block, so white text reads over bright sky and white blocks alike. */
-  .glass { padding: 1.25rem 1.5rem; border-radius: 1.5rem; background: rgb(10 10 22 / 0.5); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(10px); box-shadow: 0 12px 40px rgb(0 0 0 / 0.35); }
-  .hero-subtitle { padding: 0.55rem 1.1rem; border-radius: 1.25rem; background: rgb(12 10 25 / 0.55); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgb(0 0 0 / 0.35); }
+  .glass { padding: 1.25rem 1.5rem; border-radius: 1.25rem; background: rgb(10 10 22 / 0.62); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(10px); }
 
-  .pill { display: inline-flex; align-items: center; border-radius: 9999px; background: rgb(255 255 255 / 0.15); padding: 0.5rem 1.1rem; color: #fff; transition: background 0.2s, transform 0.2s; }
+  .pill { display: inline-flex; align-items: center; min-height: 2.75rem; border-radius: 0.75rem; background: rgb(255 255 255 / 0.15); padding: 0.5rem 1.25rem; color: #fff; transition: background 0.15s; }
   .pill:hover { background: rgb(255 255 255 / 0.28); }
-  .pill-solid { background: #f97316; font-weight: 700; }
-  .pill-solid:hover { background: #fb8a3c; transform: translateY(-2px); }
+  .pill-solid { background: var(--accent); color: var(--on-accent); font-weight: 600; text-shadow: none; }
+  .pill-solid:hover { background: #fb8a3c; }
 
   /* Stand-ins for real screenshots and videos. */
   .ph { display: flex; align-items: center; justify-content: center; border: 1px dashed rgb(255 255 255 / 0.4); border-radius: 1rem; background: rgb(0 0 0 / 0.35); backdrop-filter: blur(4px); color: rgb(255 255 255 / 0.8); font-size: 0.8rem; text-align: center; padding: 0.5rem; }
@@ -232,8 +238,7 @@ const supporters = await getSupporters();
   @media (min-width: 768px) {
     .ui-row { grid-template-columns: min(26vw, 32vh * 1.6) min(40vw, 52vh * 1.6) min(26vw, 32vh * 1.6); justify-content: center; align-items: center; }
   }
-  .ui-shot { aspect-ratio: 16 / 10; background: rgb(255 255 255 / 0.06); backdrop-filter: blur(2px); box-shadow: 0 30px 60px rgb(0 0 0 / 0.4); transform: rotateY(calc(var(--i) * -16deg)); transition: transform 0.4s; }
-  .ui-shot:hover { transform: rotateY(0) scale(1.03); }
+  .ui-shot { aspect-ratio: 16 / 10; background: rgb(255 255 255 / 0.06); backdrop-filter: blur(2px); box-shadow: 0 30px 60px rgb(0 0 0 / 0.4); transform: rotateY(calc(var(--i) * -16deg)); }
   .bubble { max-width: 85%; border-radius: 1rem; padding: 0.6rem 0.9rem; text-align: left; }
 
   /* Explore numbers: big pixel font, counting up as they come into view. */
@@ -252,14 +257,12 @@ const supporters = await getSupporters();
   @media (prefers-reduced-motion: reduce) { .holo { animation: none; } }
 
 
-  /* Hero: copy rises in and the latest-update logo slides in, floats and lifts on hover, once the loader is gone. */
-  .hero-copy { animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
-  .hero-badge { transition: transform 0.3s; animation: badge-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1s both, badge-float 3.5s ease-in-out 1.8s infinite; }
-  .hero-badge:hover { transform: scale(1.06) rotate(-2deg); }
+  /* Hero: copy rises in and the latest-update logo slides in, once the loader is gone. */
+  .hero-copy { position: relative; max-width: 34rem; animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+  .hero-badge { animation: badge-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both; }
   :global(html:not(.dmz-ready)) .hero-copy, :global(html:not(.dmz-ready)) .hero-badge { animation-play-state: paused; }
-  @keyframes rise { from { opacity: 0; transform: translateY(2rem); } to { opacity: 1; transform: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
   @keyframes badge-in { from { opacity: 0; translate: 2rem 0; } to { opacity: 1; translate: 0 0; } }
-  @keyframes badge-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 
   /* Cascade chevrons, like the old home hero: down in the bottom center, up just left of it. */
   .cascade { position: fixed; left: 50%; z-index: 40; display: flex; flex-direction: column; align-items: center; padding: 0.5rem; translate: -50% 0; cursor: pointer; transition: opacity 0.4s; }
@@ -279,7 +282,7 @@ const supporters = await getSupporters();
   @supports (animation-timeline: view()) {
     .stop:not(.stop-hero) > .stop-card { animation: stop-fade linear both; animation-timeline: view(); }
     .stop-end > .stop-card { animation-name: stop-fade-in; }
-    .bubble { animation: bubble-in linear both; animation-timeline: view(); animation-range: entry calc(60% + var(--i) * 25%) cover calc(45% + var(--i) * 6%); }
+    .bubble { animation: bubble-in linear both; animation-timeline: view(); animation-range: entry calc(var(--i) * 40%) cover calc(18% + var(--i) * 6%); }
     .count { animation: count-up cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-timeline: view(); animation-range: entry 25% cover 40%; }
   }
   @keyframes stop-fade {
@@ -291,26 +294,20 @@ const supporters = await getSupporters();
     0%, 12% { opacity: 0; transform: translateY(40px); }
     30%, 100% { opacity: 1; transform: none; }
   }
-  /* Each stop's title wipes in (from its own side) with a short ki glow, then its text rises after it.
+  /* Each stop's title wipes in from the left, then its text rises after it.
      Whole elements animate, never split words, so it works in every language and with translated text. */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .stop:not(.stop-hero) .stop-title { animation: title-in linear both; animation-timeline: view(); animation-range: entry 30% cover 32%; }
-      .stop:not(.stop-hero) .text-right .stop-title, .stop:not(.stop-hero) .stop-title.text-right { animation-name: title-in-right; }
-      .stop:not(.stop-hero) .stop-text { animation: text-in linear both; animation-timeline: view(); animation-range: entry 55% cover 38%; }
+      .stop:not(.stop-hero) .stop-text { animation: text-in linear both; animation-timeline: view(); animation-range: entry 0% cover 14%; }
     }
   }
   @keyframes title-in {
     0% { opacity: 0; clip-path: inset(-30% 100% -30% -10%); transform: translateX(-1.5rem); }
-    70% { opacity: 1; clip-path: inset(-30% -10% -30% -10%); transform: none; text-shadow: 0 0 28px rgb(255 179 71 / 0.9), 0 2px 12px rgb(0 0 0 / 0.55); }
+    70% { opacity: 1; clip-path: inset(-30% -10% -30% -10%); transform: none; }
     100% { opacity: 1; clip-path: inset(-30% -10% -30% -10%); transform: none; }
   }
-  @keyframes title-in-right {
-    0% { opacity: 0; clip-path: inset(-30% -10% -30% 100%); transform: translateX(1.5rem); }
-    70% { opacity: 1; clip-path: inset(-30% -10% -30% -10%); transform: none; text-shadow: 0 0 28px rgb(255 179 71 / 0.9), 0 2px 12px rgb(0 0 0 / 0.55); }
-    100% { opacity: 1; clip-path: inset(-30% -10% -30% -10%); transform: none; }
-  }
-  @keyframes text-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes text-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @keyframes bubble-in { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: none; } }
   @keyframes count-up { from { --n: 0; } to { --n: var(--to); } }
   @media (prefers-reduced-motion: reduce) { .cascade span, .hero-badge { animation: none; } }

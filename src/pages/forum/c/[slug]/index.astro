@@ -6,6 +6,7 @@ import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
 import { canStartThread, isStaff } from "@/lib/forum/guard.ts";
 import { TAGS } from "@/lib/forum/schemas.ts";
 import UserName from "@/components/forum/UserName.astro";
+import Count from "@/components/forum/Count.astro";
 
 const PAGE_SIZE = 20;
 const lang = getLang(Astro.request);
@@ -40,8 +41,8 @@ const href = (params: Record<string, string>) => {
   return `/forum/c/${category.slug}${q.size ? `?${q}` : ""}`;
 };
 const chip = "rounded-full border px-3 py-1 text-sm transition-colors";
-const chipOn = "border-[#f97316] bg-[#f97316]/15 text-[#f97316]";
-const chipOff = "border-white/10 text-muted hover:text-foreground hover:bg-white/5";
+const chipOn = "border-transparent bg-foreground text-background";
+const chipOff = "border-line text-muted hover:text-foreground hover:bg-hover";
 ---
 
 <Layout title={t(lang, `cat.${category.slug}.name`)}>
@@ -51,11 +52,11 @@ const chipOff = "border-white/10 text-muted hover:text-foreground hover:bg-white
     </nav>
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold">{t(lang, `cat.${category.slug}.name`)}</h1>
+        <h1 class="text-2xl font-semibold">{t(lang, `cat.${category.slug}.name`)}</h1>
         <p class="text-muted">{t(lang, `cat.${category.slug}.desc`)}</p>
       </div>
       {canStart && (
-        <a href={newHref} class="rounded-xl bg-[#f97316] px-4 py-2 text-white font-semibold hover:brightness-110 transition">
+        <a href={newHref} class="rounded-xl bg-accent px-4 py-2 text-on-accent font-semibold transition-[filter] hover:brightness-110">
           {t(lang, "forum.newThread")}
         </a>
       )}
@@ -63,7 +64,6 @@ const chipOff = "border-white/10 text-muted hover:text-foreground hover:bg-white
 
     {tagged && (
       <div class="flex flex-wrap gap-2" aria-label={t(lang, "tag.label")}>
-        <span class="material-symbols-rounded self-center text-xl text-muted">sell</span>
         <a href={href({ tag: "", page: "" })} class:list={[chip, tag === "" ? chipOn : chipOff]}>{t(lang, "tag.all")}</a>
         {TAGS.map((x) => (
           <a href={href({ tag: x, page: "" })} class:list={[chip, tag === x ? chipOn : chipOff]}>{t(lang, `tag.${x}`)}</a>
@@ -71,27 +71,27 @@ const chipOff = "border-white/10 text-muted hover:text-foreground hover:bg-white
       </div>
     )}
 
-    <ul class="rounded-2xl border border-white/10 bg-surface divide-y divide-white/10 overflow-hidden">
+    <ul class="rounded-2xl border border-line bg-surface divide-y divide-line overflow-hidden">
       {threads.map((th) => (
         <li
-          class:list={["flex items-center gap-4 px-5 py-3 hover:bg-white/5 transition-colors", (th.pinned || th.cover) && "art-row"]}
+          class:list={["flex items-center gap-4 px-5 py-3 hover:bg-hover transition-colors", (th.pinned || th.cover) && "art-row"]}
           style={th.cover ? `--row-art: url("${th.cover.replace(/["\\]/g, encodeURIComponent)}")` : undefined}
         >
           <div class="flex-1 min-w-0 relative z-10">
             <a href={`/forum/t/${th.id}`} class="flex items-center gap-2 font-semibold">
-              {th.pinned && <span class="material-symbols-rounded text-lg text-[#f97316]" title={t(lang, "forum.pinned")}>push_pin</span>}
+              {th.pinned && <span class="material-symbols-rounded text-lg text-accent-text" title={t(lang, "forum.pinned")}>push_pin</span>}
               {th.archived && <span class="material-symbols-rounded text-lg text-muted" title={t(lang, "forum.archived")}>inventory_2</span>}
               {th.locked && <span class="material-symbols-rounded text-lg text-muted" title={t(lang, "forum.locked")}>lock</span>}
               <span class="truncate">{th.title}</span>
             </a>
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              {th.labels.map((x) => <span class="rounded-full bg-amber-400/15 px-2 text-xs font-semibold text-amber-300">{t(lang, `label.${x}`)}</span>)}
-              {th.tags.map((x) => <span class="rounded-full border border-white/10 px-2 text-xs">{t(lang, `tag.${x}`)}</span>)}
+              {th.labels.map((x) => <span class="rounded-full bg-line px-2 text-xs font-semibold text-foreground">{t(lang, `label.${x}`)}</span>)}
+              {th.tags.map((x) => <span class="rounded-full border border-line px-2 text-xs">{t(lang, `tag.${x}`)}</span>)}
               <span>{t(lang, "forum.by")} <UserName user={th.author} class="hover:text-foreground" /></span>
             </p>
           </div>
           <div class="text-right text-sm text-muted shrink-0 relative z-10">
-            <p>{t(lang, th.replyCount === 1 ? "forum.reply1" : "forum.replies", { count: th.replyCount })}</p>
+            <p><Count text={t(lang, th.replyCount === 1 ? "forum.reply1" : "forum.replies", { count: th.replyCount })} /></p>
             <p class="hidden sm:block">{t(lang, "forum.lastActivity", { time: timeAgo(lang, th.lastPostAt) })}</p>
           </div>
         </li>

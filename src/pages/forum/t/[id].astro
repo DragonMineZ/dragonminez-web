@@ -26,7 +26,7 @@ const page = Number(Astro.url.searchParams.get("page")) || 1;
 const staff = isStaff(user);
 const catHref = thread.category.kind === "servers" ? "/forum/servers" : `/forum/c/${thread.category.slug}`;
 const back = Astro.url.pathname + Astro.url.search;
-const btn = "rounded-xl border border-white/10 bg-surface px-3 py-1.5 text-sm hover:bg-white/5 transition-colors";
+const btn = "rounded-xl border border-line bg-surface px-3 py-1.5 text-sm hover:bg-hover transition-colors";
 // Announcements read like a blog post: banner, one big box with title, text and a second image, comments below.
 const blog = thread.category.slug === "announcements";
 const replies = allowsReplies(thread.category);
@@ -67,29 +67,29 @@ const controls = [
           <a href={catHref} class="hover:text-foreground">{t(lang, `cat.${thread.category.slug}.name`)}</a>
         </nav>
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl font-bold break-words min-w-0">{thread.title}</h1>
+          <h1 class="text-2xl font-semibold break-words min-w-0">{thread.title}</h1>
           {thread.pinned && (
-            <span class="flex items-center gap-1 rounded-md bg-[#f97316]/15 px-2 py-0.5 text-xs font-semibold text-[#f97316]">
+            <span class="flex items-center gap-1 rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-text">
               <span class="material-symbols-rounded text-base">push_pin</span>{t(lang, "forum.pinned")}
             </span>
           )}
           {thread.locked && (
-            <span class="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-semibold text-muted">
+            <span class="flex items-center gap-1 rounded-md bg-line px-2 py-0.5 text-xs font-semibold text-muted">
               <span class="material-symbols-rounded text-base">lock</span>{t(lang, "forum.locked")}
             </span>
           )}
           {thread.archived && (
-            <span class="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-semibold text-muted">
+            <span class="flex items-center gap-1 rounded-md bg-line px-2 py-0.5 text-xs font-semibold text-muted">
               <span class="material-symbols-rounded text-base">inventory_2</span>{t(lang, "forum.archived")}
             </span>
           )}
           {thread.labels.map((label) => (
-            <span class="flex items-center gap-1 rounded-md bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300" title={t(lang, `label.${label}.hint`)}>
+            <span class="flex items-center gap-1 rounded-md bg-line px-2 py-0.5 text-xs font-semibold text-foreground" title={t(lang, `label.${label}.hint`)}>
               <span class="material-symbols-rounded text-base">smart_toy</span>{t(lang, `label.${label}`)}
             </span>
           ))}
           {thread.tags.map((tag) => (
-            <a href={`${catHref}?tag=${tag}`} class="rounded-full border border-white/10 px-2 py-0.5 text-xs text-muted hover:text-foreground">{t(lang, `tag.${tag}`)}</a>
+            <a href={`${catHref}?tag=${tag}`} class="rounded-full border border-line px-2 py-0.5 text-xs text-muted hover:text-foreground">{t(lang, `tag.${tag}`)}</a>
           ))}
         </div>
       </>

@@ -18,15 +18,15 @@ const queue = isStaff(user) && !user?.banned
   : 0;
 const here = Astro.url.pathname + Astro.url.search;
 const link = "shrink-0 text-sm font-medium text-muted transition-colors hover:text-foreground";
-const badge = "rounded-full bg-[#f97316] px-1.5 text-xs font-bold text-white";
+const badge = "rounded-full bg-accent px-1.5 text-xs font-semibold text-on-accent";
 ---
 
-<div class="fixed top-20 z-40 w-full border-b border-white/10 bg-background/80 backdrop-blur-md">
+<div class="fixed top-20 z-40 w-full border-b border-line bg-background">
   <div class="container-base flex h-12 max-w-7xl items-center gap-4">
     {crumbs.map((c, i) => (
       <>
-        {i > 0 && <span class="hidden shrink-0 text-white/30 sm:inline">/</span>}
-        <a href={c.href} class="hidden truncate text-[11px] font-bold uppercase tracking-widest text-white/60 transition-colors hover:text-white sm:inline">{c.label}</a>
+        {i > 0 && <span class="hidden shrink-0 text-muted/60 sm:inline">/</span>}
+        <a href={c.href} class="hidden truncate text-sm font-medium text-muted transition-colors hover:text-foreground sm:inline">{c.label}</a>
       </>
     ))}
     {!minimal && <a href="/forum/servers" class={`${link} hidden sm:inline`}>{t(lang, "nav.servers")}</a>}
@@ -40,7 +40,7 @@ const badge = "rounded-full bg-[#f97316] px-1.5 text-xs font-bold text-white";
           maxlength="80"
           placeholder={t(lang, "nav.search")}
           aria-label={t(lang, "nav.search")}
-          class="h-9 w-44 rounded-full border border-white/10 bg-white/5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted"
+          class="h-9 w-44 rounded-xl border border-line bg-hover pl-9 pr-3 text-sm text-foreground placeholder:text-muted"
         />
       </form>}
       {user ? (
@@ -59,7 +59,7 @@ const badge = "rounded-full bg-[#f97316] px-1.5 text-xs font-bold text-white";
             {user.avatarUrl ? (
               <img src={user.avatarUrl} alt="" width="28" height="28" class="size-7 rounded-full" referrerpolicy="no-referrer" />
             ) : (
-              <span class="flex size-7 items-center justify-center rounded-full bg-[#f97316] text-sm font-bold text-white">{user.username.charAt(0).toUpperCase()}</span>
+              <span class="flex size-7 items-center justify-center rounded-full bg-line text-sm font-semibold text-foreground">{user.username.charAt(0).toUpperCase()}</span>
             )}
             <span class="hidden max-w-32 truncate sm:inline">{user.username}</span>
           </a>
@@ -68,7 +68,7 @@ const badge = "rounded-full bg-[#f97316] px-1.5 text-xs font-bold text-white";
           </SignOutButton>
         </>
       ) : (
-        <SignInButton mode="modal" forceRedirectUrl={here} class="cursor-pointer rounded-xl bg-[#f97316] px-4 py-1.5 text-sm font-semibold text-white transition hover:brightness-110">
+        <SignInButton mode="modal" forceRedirectUrl={here} class="cursor-pointer rounded-xl bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent transition-[filter] hover:brightness-110">
           {t(lang, "nav.login")}
         </SignInButton>
       )}

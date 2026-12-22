@@ -16,6 +16,8 @@ Keep this file and `docs/` true: when infrastructure, the layout or a rule below
 - Check before pushing: `node --test "tests/**/*.test.ts"` (forum and site; needs `npm install` once for `markdown-it`). After the push, watch the Actions run (`gh run watch`); the deploy job only runs when the build passes.
 - Prisma migrations run automatically on every deploy (`prisma migrate deploy` at container start). Keep them additive. For anything destructive, take a `pg_dump` first (see `docs/deploy.md`, Backups).
 - Work-in-progress pages go under `src/pages/preview/` (`/preview/*`, no links to them). The middleware (`isPreview` in `src/lib/forum/access.ts`) lets only staff and early access in, whatever `FORUM_PUBLIC` says, and sends everyone else to the lock page; `/api/contact` is locked the same way. Launching a page = moving it out of `preview/`. Files in `public/` are not locked.
+- Colors: use the tokens in `src/styles/global.css` (`accent`, `on-accent`, `accent-text`, `line`, `hover`), never `white/10` or a hex orange, so light mode works. Orange is for main actions and selection, with dark text on it. Silkscreen is for numbers. Pages with dark art under the header pass `hero` to `Layout`.
+- `/preview` (the Lookout journey) replaces the old home page, which only gets bug fixes. The race vote is gone (2026-12-21); its `Vote` table stays, unused.
 - Hair editor: `/viewer` is the public 2.x-compatible editor. `/preview/editor` is its locked 3.0 tab (`v3` prop: horns, antennae, keep color during forms). Both read and write the same v7 codes.
 
 ## Forum rules

@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma.ts";
 import { getLang, t, timeAgo } from "@/lib/forum/i18n/index.ts";
 import { CATEGORY_ICONS as icons } from "@/lib/forum/links.ts";
 import UserName from "@/components/forum/UserName.astro";
+import Count from "@/components/forum/Count.astro";
 
 const lang = getLang(Astro.request);
 
 
 // Two columns of groups, each with its subforums (Discord feedback: easier to scan than one long list).
+// The latest threads sit under the shorter Official group; on phones they come last.
 // ponytail: a new category shows up only once its slug is added here.
 const GROUPS = [
   { key: "official", slugs: ["announcements", "guides"] },
@@ -35,45 +37,42 @@ const newest = await prisma.thread.findMany({
 ---
 
 <Layout title={t(lang, "home.title")}>
-  <div class="container-base space-y-10">
-    <section>
-      <h1 class="sr-only">{t(lang, "home.categories")}</h1>
-      <div class="grid items-start gap-6 md:grid-cols-2">
+  <div class="container-base">
+    <h1 class="sr-only">{t(lang, "home.categories")}</h1>
+    <div class="grid items-start gap-6 md:grid-cols-2 md:grid-rows-[auto_1fr]">
         {GROUPS.map((g) => (
-          <div class="overflow-hidden rounded-2xl border border-white/10 bg-surface">
-            <h2 class="border-b border-white/10 bg-white/5 px-5 py-3 text-sm font-bold uppercase tracking-widest text-[#f97316]">{t(lang, `group.${g.key}`)}</h2>
-            <div class="divide-y divide-white/10">
+          <section class:list={["overflow-hidden rounded-2xl border border-line bg-surface", g.key === "community" && "md:col-start-2 md:row-span-2 md:row-start-1"]}>
+            <h2 class="border-b border-line px-5 py-3 text-sm font-medium text-muted">{t(lang, `group.${g.key}`)}</h2>
+            <div class="divide-y divide-line">
               {g.slugs.map((slug) => categories.find((c) => c.slug === slug)).filter((c) => !!c).map((c) => {
                 const latest = c.threads[0];
                 const count = c.kind === "servers"
                   ? t(lang, serverCount === 1 ? "servers.count1" : "servers.count", { count: serverCount })
                   : t(lang, c._count.threads === 1 ? "home.thread" : "home.threads", { count: c._count.threads });
                 return (
-                  <a href={c.kind === "servers" ? "/forum/servers" : `/forum/c/${c.slug}`} class="flex items-start gap-4 px-5 py-4 transition-colors hover:bg-white/5">
-                    <span class="material-symbols-rounded mt-0.5 rounded-xl bg-[#f97316]/15 p-2 text-2xl text-[#f97316]">{icons[c.slug] ?? "chat"}</span>
+                  <a href={c.kind === "servers" ? "/forum/servers" : `/forum/c/${c.slug}`} class="flex items-start gap-4 px-5 py-4 transition-colors hover:bg-hover">
+                    <span class="material-symbols-rounded mt-0.5 text-2xl text-muted">{icons[c.slug] ?? "chat"}</span>
                     <div class="min-w-0 flex-1">
                       <h3 class="font-semibold">{t(lang, `cat.${c.slug}.name`)}</h3>
                       <p class="text-sm text-muted">{t(lang, `cat.${c.slug}.desc`)}</p>
-                      <p class="mt-1 truncate text-xs text-muted/80">
-                        {count} · {latest ? `${latest.title} · ${timeAgo(lang, latest.lastPostAt)}` : t(lang, "home.noThreads")}
+                      <p class="mt-1 truncate text-xs text-muted">
+                        <Count text={count} /> · {latest ? `${latest.title} · ${timeAgo(lang, latest.lastPostAt)}` : t(lang, "home.noThreads")}
                       </p>
                     </div>
                   </a>
                 );
               })}
             </div>
-          </div>
+          </section>
         ))}
-      </div>
-    </section>
 
-    <section>
-      <h2 class="text-2xl font-bold mb-4">{t(lang, "home.latest")}</h2>
-      <ul class="rounded-2xl border border-white/10 bg-surface divide-y divide-white/10 overflow-hidden">
+    <section class="overflow-hidden rounded-2xl border border-line bg-surface">
+      <h2 class="border-b border-line px-5 py-3 text-sm font-medium text-muted">{t(lang, "home.latest")}</h2>
+      <ul class="divide-y divide-line">
         {newest.map((th) => (
-          <li class="flex items-center justify-between gap-4 px-5 py-3 hover:bg-white/5 transition-colors">
-            <a href={`/forum/t/${th.id}`} class="font-medium truncate">{th.title}</a>
-            <span class="text-sm text-muted shrink-0">
+          <li class="px-5 py-3 hover:bg-hover transition-colors">
+            <a href={`/forum/t/${th.id}`} class="block truncate font-medium">{th.title}</a>
+            <span class="text-sm text-muted">
               <UserName user={th.author} class="hover:text-foreground" /> · {timeAgo(lang, th.createdAt)}
             </span>
           </li>
@@ -81,5 +80,6 @@ const newest = await prisma.thread.findMany({
         {newest.length === 0 && <li class="px-5 py-4 text-muted">{t(lang, "home.empty")}</li>}
       </ul>
     </section>
+    </div>
   </div>
 </Layout>

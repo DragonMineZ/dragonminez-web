@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import FloatingMenuButton from './FloatingMenuButton';
 import FloatingLanguageSelector from './FloatingLanguageSelector';
 import Tooltip from './Tooltip';
@@ -13,6 +13,7 @@ export function FloatingMenu() {
     const [isDark, setIsDark] = useState(true);
     const [showAlert, setShowAlert] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
+    const shownLanguage = useRef<string | null>(null);
 
     useEffect(() => {
         setIsMounted(true);
@@ -27,9 +28,11 @@ export function FloatingMenu() {
     }, []);
 
     useEffect(() => {
-        if (!isMounted) return;
-        setShowAlert(true);
-    }, [language, isMounted]);
+        if (!isI18nLoaded) return;
+        // Only a real change is news, not the first load of the page.
+        if (shownLanguage.current && shownLanguage.current !== language) setShowAlert(true);
+        shownLanguage.current = language;
+    }, [language, isI18nLoaded]);
 
     const toggleTheme = () => {
         const newDark = !isDark;

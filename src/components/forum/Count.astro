@@ -1,0 +1,6 @@
+---
+// A translated count such as "12 replies" with its number in the pixel font.
+const { text } = Astro.props as { text: string };
+---
+
+<span class="whitespace-nowrap">{text.split(/(\d+)/).map((part) => (/^\d+$/.test(part) ? <span class="font-silkscreen text-foreground">{part}</span> : part))}</span>

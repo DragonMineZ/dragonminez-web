@@ -111,7 +111,7 @@ Two steps, so a mistake never takes the site down. First the new container joins
    mv /etc/dokploy/traefik/dynamic/dragonminezweb-v7b1ac.yml /etc/dokploy/traefik/disabled/
    ```
 
-Then check the site, the HairSalon, login and the vote page, and `/forum` as an admin. Logged out, `/forum` must show "The forum isn't open yet". Traefik already holds the certificate for `dragonminez.com`, so HTTPS keeps working.
+Then check the site, the HairSalon, and login, and `/forum` as an admin. Logged out, `/forum` must show "The forum isn't open yet". Traefik already holds the certificate for `dragonminez.com`, so HTTPS keeps working.
 
 Do not deploy the old app from Dokploy again; that would write its route back.
 

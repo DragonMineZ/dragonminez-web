@@ -50,7 +50,7 @@ if (Astro.request.method === "POST") {
       <a href="/forum/servers" class="hover:text-foreground">{t(lang, "servers.title")}</a><span>/</span>
       <a href={`/forum/servers/${server.id}`} class="hover:text-foreground">{server.name}</a>
     </nav>
-    <h1 class="text-2xl font-bold">{t(lang, "servers.edit.title")}</h1>
+    <h1 class="text-2xl font-semibold">{t(lang, "servers.edit.title")}</h1>
     <p class="text-muted">{t(lang, server.status === "approved" ? "servers.edit.note" : "servers.edit.noteUnapproved")}</p>
     <ServerForm values={values} error={error} submit={t(lang, server.status === "approved" ? "servers.edit.submit" : "forum.save")} />
   </div>

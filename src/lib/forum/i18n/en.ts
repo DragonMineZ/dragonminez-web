@@ -127,7 +127,6 @@ export default {
   "roles.msg.deleted": "Role deleted.",
   "roles.msg.given": "Role given.",
   "roles.msg.removed": "Role removed.",
-  "locked.eyebrow": "Private beta",
   "locked.title": "The forum is in private beta",
   "locked.preview.title": "Preview for supporters",
   "locked.preview.text": "This page is still being built. Patreon supporters, beta testers and staff can see it early: log in with Discord.",

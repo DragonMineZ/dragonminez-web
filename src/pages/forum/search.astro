@@ -57,10 +57,10 @@ const results = await Promise.all(
 
 <Layout title={t(lang, "search.title")} noindex>
   <div class="container-base max-w-4xl space-y-4">
-    <h1 class="text-2xl font-bold">{t(lang, "search.title")}</h1>
+    <h1 class="text-2xl font-semibold">{t(lang, "search.title")}</h1>
     <form method="get" action="/forum/search" class="flex gap-3">
-      <input name="q" value={raw.slice(0, 80)} maxlength="80" aria-label={t(lang, "nav.search")} class="min-w-0 flex-1 rounded-xl border border-white/10 bg-background px-3 py-2 text-foreground" />
-      <button class="rounded-xl bg-[#f97316] px-4 py-2 text-white font-semibold hover:brightness-110 transition">{t(lang, "search.go")}</button>
+      <input name="q" value={raw.slice(0, 80)} maxlength="80" aria-label={t(lang, "nav.search")} class="min-w-0 flex-1 rounded-xl border border-line bg-background px-3 py-2 text-foreground" />
+      <button class="rounded-xl bg-accent px-4 py-2 text-on-accent font-semibold transition-[filter] hover:brightness-110">{t(lang, "search.go")}</button>
     </form>
 
     {limited ? (
@@ -68,9 +68,9 @@ const results = await Promise.all(
     ) : q === null ? (
       <p class="text-muted">{t(lang, "search.hint")}</p>
     ) : results.length === 0 ? (
-      <p class="rounded-2xl border border-white/10 bg-surface p-5 text-muted">{t(lang, "search.empty", { q })}</p>
+      <p class="rounded-2xl border border-line bg-surface p-5 text-muted">{t(lang, "search.empty", { q })}</p>
     ) : (
-      <ul class="rounded-2xl border border-white/10 bg-surface divide-y divide-white/10 overflow-hidden">
+      <ul class="rounded-2xl border border-line bg-surface divide-y divide-line overflow-hidden">
         {results.map(({ th, text }) => (
           <li class="px-5 py-3 space-y-1">
             <a href={`/forum/t/${th.id}`} class="font-semibold hover:underline break-words">{th.title}</a>

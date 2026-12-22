@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { canEditThread, rateLimit, requireUser } from "@/lib/forum/guard.ts";
 import { announcementSchema, TAGS, threadSchema } from "@/lib/forum/schemas.ts";
-import { CATEGORY_ICONS } from "@/lib/forum/links.ts";
 
 const lang = getLang(Astro.request);
 const id = /^\d{1,9}$/.test(Astro.params.id ?? "") ? Number(Astro.params.id) : 0;
@@ -64,7 +63,6 @@ const name = t(lang, `cat.${thread.category.slug}.name`);
     <ThreadForm
       heading={t(lang, "compose.edit.title")}
       sub={t(lang, blog ? "compose.sub.news" : "compose.sub.thread")}
-      icon={CATEGORY_ICONS[thread.category.slug] ?? "chat"}
       blog={blog}
       values={values}
       tags={blog ? undefined : tags}

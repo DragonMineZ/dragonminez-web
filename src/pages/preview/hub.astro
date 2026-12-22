@@ -23,7 +23,7 @@ const planets = ["Dimension 1", "Dimension 2", "Dimension 3", "Dimension 4", "Di
 const supporters = await getSupporters();
 ---
 
-<Layout title="Hub (draft)" noindex footer={false}>
+<Layout hero title="Hub (draft)" noindex footer={false}>
   <div id="hub" class="hub">
     <!-- The experience. Hidden in simple view. -->
     <div class="stage">
@@ -135,7 +135,7 @@ const supporters = await getSupporters();
   button.ph:hover { border-color: #f97316; color: #fff; }
   .chip { border-radius: 9999px; border: 1px solid rgb(255 255 255 / 0.2); padding: 0.3rem 0.9rem; font-size: 0.85rem; }
   .pill { display: inline-flex; align-items: center; border-radius: 9999px; background: rgb(255 255 255 / 0.15); padding: 0.5rem 1.1rem; color: #fff; }
-  .pill-solid { background: #f97316; font-weight: 700; }
+  .pill-solid { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   .planet-pick { width: 5.5rem; aspect-ratio: 1; border-radius: 50%; font-size: 0.7rem; background: radial-gradient(circle at 35% 30%, hsl(calc(var(--i) * 70 + 20) 70% 65%), hsl(calc(var(--i) * 70 + 20) 60% 25%)); box-shadow: 0 0 20px hsl(calc(var(--i) * 70 + 20) 80% 55% / 0.5); transition: transform 0.3s; }
   .planet-pick:hover { transform: scale(1.1); }
   .role { background: var(--role) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }

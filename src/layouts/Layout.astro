@@ -16,6 +16,8 @@ export interface Props {
   headerBadge?: { label: string; href: string; beta?: boolean };
   /** false when the page places <Footer /> itself (the Lookout journey shows it over its night scene). */
   footer?: boolean;
+  /** The page starts with dark art under the header, so the header can stay see-through in light mode too. */
+  hero?: boolean;
 }
 
 const { 
@@ -27,6 +29,7 @@ const {
   ogImage = "/og.jpg",
   headerBadge,
   footer = true,
+  hero = false,
 } = Astro.props;
 
 const SITE_NAME = "DragonMineZ";
@@ -124,7 +127,7 @@ const structuredData = Astro.url.pathname === "/" && JSON.stringify([
 
   </head>
   <body class="bg-background text-foreground selection:bg-foreground/10">
-    <Header badge={headerBadge} />
+    <Header badge={headerBadge} hero={hero} />
     <slot />
     {footer && <Footer />}
     <FloatingMenu client:idle />

@@ -55,10 +55,10 @@ await prisma.notification.deleteMany({ where: { userId: user.id, createdAt: { lt
 
 <Layout title={t(lang, "notif.title")} noindex>
   <div class="container-base max-w-4xl space-y-4">
-    <h1 class="text-2xl font-bold">{t(lang, "notif.title")}</h1>
-    <ul class="rounded-2xl border border-white/10 bg-surface divide-y divide-white/10 overflow-hidden">
+    <h1 class="text-2xl font-semibold">{t(lang, "notif.title")}</h1>
+    <ul class="rounded-2xl border border-line bg-surface divide-y divide-line overflow-hidden">
       {rows.map(({ n, href, text }) => (
-        <li class={`flex items-center justify-between gap-4 px-5 py-3 ${n.readAt ? "" : "bg-[#f97316]/10"}`}>
+        <li class={`flex items-center justify-between gap-4 px-5 py-3 ${n.readAt ? "" : "bg-accent/10"}`}>
           {href ? <a href={href} class="min-w-0 break-words hover:underline">{text}</a> : <span class="min-w-0 break-words text-muted">{text}</span>}
           <time class="shrink-0 text-sm text-muted" datetime={n.createdAt.toISOString()}>{timeAgo(lang, n.createdAt)}</time>
         </li>

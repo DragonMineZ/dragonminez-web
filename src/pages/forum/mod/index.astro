@@ -47,27 +47,27 @@ const banned = await prisma.forumUser.findMany({ where: { bannedAt: { not: null 
 const wanted = /^\d{1,9}$/.test(Astro.url.searchParams.get("user") ?? "") ? Number(Astro.url.searchParams.get("user")) : 0;
 const target = wanted ? await prisma.forumUser.findUnique({ where: { id: wanted } }) : null;
 
-const card = "rounded-2xl border border-white/10 bg-surface divide-y divide-white/10 overflow-hidden";
-const btn = "rounded-xl border border-white/10 px-3 py-1.5 text-sm hover:bg-white/5 transition-colors";
-const input = "rounded-xl border border-white/10 bg-background px-3 py-1.5 text-sm";
+const card = "rounded-2xl border border-line bg-surface divide-y divide-line overflow-hidden";
+const btn = "rounded-xl border border-line px-3 py-1.5 text-sm hover:bg-hover transition-colors";
+const input = "rounded-xl border border-line bg-background px-3 py-1.5 text-sm";
 const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t(lang, key, vars))})`;
 ---
 
 <Layout title={t(lang, "mod.title")} noindex>
   <div class="container-base max-w-4xl space-y-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold">{t(lang, "mod.title")}</h1>
+      <h1 class="text-2xl font-semibold">{t(lang, "mod.title")}</h1>
       {isAdmin(user) && (
-        <a href="/forum/mod/roles" class="flex items-center gap-1 rounded-xl border border-white/10 px-3 py-1.5 text-sm hover:bg-white/5 transition-colors">
-          <span class="material-symbols-rounded text-lg text-[#f97316]">palette</span>{t(lang, "roles.manage")}
+        <a href="/forum/mod/roles" class="flex items-center gap-1 rounded-xl border border-line px-3 py-1.5 text-sm hover:bg-hover transition-colors">
+          <span class="material-symbols-rounded text-lg text-accent-text">palette</span>{t(lang, "roles.manage")}
         </a>
       )}
     </div>
     {err && <p class="rounded-xl border border-error/40 bg-error-glass px-4 py-2 text-sm text-error" role="alert">{err}</p>}
-    {msg && <p class="rounded-xl border border-white/10 bg-surface px-4 py-2 text-sm">{msg}</p>}
+    {msg && <p class="rounded-xl border border-line bg-surface px-4 py-2 text-sm">{msg}</p>}
 
     <section class="space-y-3">
-      <h2 class="text-lg font-bold">{t(lang, "mod.reports")} ({rows.length})</h2>
+      <h2 class="text-lg font-semibold">{t(lang, "mod.reports")} ({rows.length})</h2>
       <ul class={card}>
         {rows.map(({ r, page, isFirst, removable }) => (
           <li class="p-5 space-y-2">
@@ -103,7 +103,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-bold">{t(lang, "mod.servers")} ({pending.length})</h2>
+      <h2 class="text-lg font-semibold">{t(lang, "mod.servers")} ({pending.length})</h2>
       <ul class={card}>
         {pending.map((s) => (
           <li class="p-5 space-y-2">
@@ -119,7 +119,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
               <form method="post" action="/forum/mod/approve">
                 <input type="hidden" name="serverId" value={s.id} />
                 <input type="hidden" name="back" value="/forum/mod" />
-                <button class={`${btn} text-[#f97316]`}>{t(lang, "servers.approve")}</button>
+                <button class={`${btn} text-accent-text`}>{t(lang, "servers.approve")}</button>
               </form>
               <form method="post" action="/forum/mod/reject" class="flex flex-wrap gap-2">
                 <input type="hidden" name="serverId" value={s.id} />
@@ -135,7 +135,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-bold">{t(lang, "mod.edits")} ({edits.length})</h2>
+      <h2 class="text-lg font-semibold">{t(lang, "mod.edits")} ({edits.length})</h2>
       <ul class={card}>
         {edits.map((s) => (
           <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
@@ -151,7 +151,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-bold">{t(lang, "mod.bans")} ({banned.length})</h2>
+      <h2 class="text-lg font-semibold">{t(lang, "mod.bans")} ({banned.length})</h2>
       <ul class={card}>
         {banned.map((u) => (
           <li class="flex items-center justify-between gap-4 px-5 py-3">
@@ -169,7 +169,7 @@ const confirmJs = (key: string, vars = {}) => `return confirm(${JSON.stringify(t
         {banned.length === 0 && <li class="px-5 py-4 text-muted">{t(lang, "mod.bans.empty")}</li>}
       </ul>
 
-      <form method="post" action="/forum/mod/ban" class="flex flex-wrap items-end gap-3 rounded-2xl border border-white/10 bg-surface p-5" onsubmit={target ? confirmJs("mod.ban.confirm", { name: target.username }) : undefined}>
+      <form method="post" action="/forum/mod/ban" class="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-5" onsubmit={target ? confirmJs("mod.ban.confirm", { name: target.username }) : undefined}>
         <h3 class="w-full font-semibold">{t(lang, "mod.ban.title")}</h3>
         <input type="hidden" name="back" value="/forum/mod" />
         {target ? (

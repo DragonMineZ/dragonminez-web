@@ -5,7 +5,6 @@ import { prisma } from "@/lib/prisma.ts";
 import { getLang, t } from "@/lib/forum/i18n/index.ts";
 import { canStartThread, rateLimit, requireUser } from "@/lib/forum/guard.ts";
 import { announcementSchema, TAGS, threadSchema } from "@/lib/forum/schemas.ts";
-import { CATEGORY_ICONS } from "@/lib/forum/links.ts";
 
 const lang = getLang(Astro.request);
 const category = await prisma.forumCategory.findUnique({ where: { slug: Astro.params.slug ?? "" } });
@@ -59,12 +58,11 @@ const name = t(lang, `cat.${category.slug}.name`);
       <a href={`/forum/c/${category.slug}`} class="hover:text-foreground">{name}</a>
     </nav>
     {denied ? (
-      <p class="rounded-2xl border border-white/10 bg-surface p-5 text-muted">{t(lang, category.postRole === "admin" ? "forum.adminOnly" : "forum.staffOnly")}</p>
+      <p class="rounded-2xl border border-line bg-surface p-5 text-muted">{t(lang, category.postRole === "admin" ? "forum.adminOnly" : "forum.staffOnly")}</p>
     ) : (
       <ThreadForm
         heading={t(lang, "forum.newThread.title", { category: name })}
         sub={t(lang, blog ? "compose.sub.news" : "compose.sub.thread")}
-        icon={CATEGORY_ICONS[category.slug] ?? "chat"}
         blog={blog}
         values={values}
         tags={blog ? undefined : tags}

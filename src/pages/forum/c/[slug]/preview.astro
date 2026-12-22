@@ -31,7 +31,7 @@ const date = new Date().toLocaleDateString(lang, { day: "numeric", month: "long"
 <Layout title={t(lang, "compose.preview.title")} noindex blog={parsed.success}>
   {parsed.success ? (
     <>
-      <p class="fixed bottom-5 left-5 z-40 flex items-center gap-2 rounded-full border border-[#f97316]/50 bg-surface px-4 py-2 text-sm font-semibold text-[#f97316] shadow-dropdown">
+      <p class="fixed bottom-5 left-5 z-40 flex items-center gap-2 rounded-full border border-accent/50 bg-surface px-4 py-2 text-sm font-semibold text-accent-text shadow-dropdown">
         <span class="material-symbols-rounded text-lg">visibility</span>{t(lang, "compose.preview.note")}
       </p>
       <AnnouncementPost

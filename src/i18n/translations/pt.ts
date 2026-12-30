@@ -170,8 +170,114 @@ const pt: Translations = {
     updateError: "Erro ao atualizar o cabelo",
   },
   footer: {
-    rights: "DragonMineZ | Fair Use",
     description: "DragonMineZ é um projeto feito por fãs para a comunidade de Minecraft e Dragon Ball Z.",
+  },
+  fairUse: {
+    pageTitle: "Fair Use | DragonMineZ",
+    title: "Política de Fair Use",
+    updated: "Última atualização: 30 de dezembro de 2026",
+    intro: "Esta política explica o que você pode fazer com o DragonMineZ (DMZ). Ela cobre todo o projeto: o mod, suas versões, seu conteúdo, seu nome e seu logo. Ao usá-lo, você aceita estes termos.",
+    sections: [
+      {
+        title: "I. Uso do DragonMineZ",
+        intro: "O DMZ pertence à equipe do DragonMineZ e a seus criadores.",
+        items: [
+          {
+            term: "Uso não comercial",
+            text: "Você pode jogar o DMZ e mostrá-lo em capturas de tela, vídeos, transmissões, blogs, redes sociais e conteúdo educativo.",
+          },
+          {
+            term: "Uso comercial",
+            text: "Você não pode vender o DMZ nem usá-lo, inteiro ou em parte, em publicidade, merchandising ou outros produtos pagos sem nossa permissão por escrito. Os servidores têm suas próprias condições na seção III.",
+          },
+          {
+            term: "Projetos externos",
+            text: "Você não pode usar conteúdo do DMZ em projetos alheios ao DMZ sem a aprovação de ezShokkoh ou ImYuseix.",
+          },
+          {
+            term: "Atribuição",
+            text: "Se o seu projeto usa o DMZ, dê crédito ao DragonMineZ e a seus criadores. Não dê a entender que ele é oficial ou que tem nosso apoio.",
+          },
+          {
+            term: "Material de terceiros",
+            text: "Algumas partes do DMZ pertencem a terceiros e mantêm sua própria licença. Esta política não concede direitos sobre elas.",
+          },
+        ],
+      },
+      {
+        title: "II. Addons, forks e ports",
+        intro: "Estas regras se aplicam às versões publicadas com a licença do DragonMineZ. O código das versões publicadas sob a GPL-3.0 mantém essa licença.",
+        items: [
+          {
+            term: "Addons",
+            text: "Você pode criar addons para o DMZ e usar neles seu conteúdo, desde que sejam gratuitos e você dê crédito. Para um addon pago, você precisa da nossa permissão por escrito.",
+          },
+          {
+            term: "Versões modificadas",
+            text: "Você não pode redistribuir versões modificadas do DMZ.",
+          },
+          {
+            term: "Forks e ports",
+            text: "Você pode publicar um fork ou um port do DMZ se antes obtiver nossa permissão por escrito.",
+          },
+          {
+            term: "Modpacks",
+            text: "Você pode incluir as versões públicas oficiais do DMZ em modpacks, sem modificá-las e sem cobrar pelo acesso ao mod.",
+          },
+        ],
+      },
+      {
+        title: "III. Servidores de Minecraft",
+        intro: "Esta seção se aplica às versões públicas do DMZ. As versões Early Access têm suas próprias regras na seção IV.",
+        items: [
+          {
+            term: "Servidores comerciais",
+            text: "Você pode usar o DMZ, sem modificá-lo, em um servidor que gere receita com vendas, publicidade ou doações, desde que não cobre pelo acesso ao mod nem use seu conteúdo fora do Minecraft.",
+          },
+          {
+            term: "Identidade",
+            text: "Nunca apresente seu servidor ou sua versão do mod como oficial, nem substitua nossos links ou créditos pelos seus.",
+          },
+          {
+            term: "Descumprimento",
+            text: "Podemos retirar a permissão de uso do DMZ de qualquer servidor que não respeite esta política.",
+          },
+        ],
+      },
+      {
+        title: "IV. Versões Early Access",
+        intro: "O Early Access existe graças a quem apoia o projeto. São versões inacabadas, reservadas às pessoas com acesso.",
+        items: [
+          {
+            term: "Não as compartilhe",
+            text: "Não entregue estas versões a pessoas sem acesso, nem desative ou contorne a whitelist.",
+          },
+          {
+            term: "Sem servidores públicos",
+            text: "Não use versões Early Access, modificadas ou não, em servidores públicos. Se quiser fazer algo especial com elas, fale conosco antes.",
+          },
+          {
+            term: "Consequências",
+            text: "Se você as usar em um servidor público ou as compartilhar, podemos remover seu acesso a futuras versões Early Access. Os servidores que fizerem isso não podem ser anunciados no nosso Discord.",
+          },
+        ],
+      },
+      {
+        title: "V. Cumprimento e alterações",
+        items: [
+          {
+            term: "Medidas",
+            text: "Reservamo-nos o direito de fazer cumprir esta política e de tomar medidas legais contra o uso não autorizado do DMZ.",
+          },
+          {
+            term: "Alterações",
+            text: "Podemos atualizar esta política a qualquer momento. A versão em vigor é a publicada nesta página.",
+          },
+        ],
+      },
+    ],
+    contactTitle: "Tem dúvidas ou precisa de permissão?",
+    contactText: "Fale conosco antes de publicar seu projeto. Teremos prazer em ajudar.",
   },
   languages: {
     es: "Español",

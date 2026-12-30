@@ -143,8 +143,20 @@ export interface Translations {
     updateError: string;
   };
   footer: {
-    rights: string;
     description: string;
+  };
+  fairUse: {
+    pageTitle: string;
+    title: string;
+    updated: string;
+    intro: string;
+    sections: {
+      title: string;
+      intro?: string;
+      items: { term: string; text: string }[];
+    }[];
+    contactTitle: string;
+    contactText: string;
   };
   languages: {
     es: string;

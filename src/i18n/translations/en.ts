@@ -170,8 +170,114 @@ const en: Translations = {
     updateError: "Error updating the hair",
   },
   footer: {
-    rights: "DragonMineZ | Fair Use",
     description: "DragonMineZ is a fan-made project for the Minecraft and Dragon Ball Z community.",
+  },
+  fairUse: {
+    pageTitle: "Fair Use | DragonMineZ",
+    title: "Fair Use Policy",
+    updated: "Last updated: December 30, 2026",
+    intro: "This policy explains what you can do with DragonMineZ (DMZ). It covers the whole project: the mod, its builds, its content, its name and its logo. By using it, you agree to these terms.",
+    sections: [
+      {
+        title: "I. Use of DragonMineZ",
+        intro: "DMZ belongs to the DragonMineZ team and its creators.",
+        items: [
+          {
+            term: "Non-commercial use",
+            text: "You may play DMZ and show it in screenshots, videos, streams, blogs, social media and educational content.",
+          },
+          {
+            term: "Commercial use",
+            text: "You may not sell DMZ or use it, in whole or in part, in advertising, merchandise or other paid products without our written permission. Servers have their own conditions in section III.",
+          },
+          {
+            term: "External projects",
+            text: "You may not use DMZ content in projects unrelated to DMZ without approval from ezShokkoh or ImYuseix.",
+          },
+          {
+            term: "Attribution",
+            text: "If your project uses DMZ, credit DragonMineZ and its creators. Do not suggest that it is official or endorsed by us.",
+          },
+          {
+            term: "Third-party material",
+            text: "Some parts of DMZ belong to third parties and keep their own license. This policy grants no rights to them.",
+          },
+        ],
+      },
+      {
+        title: "II. Addons, forks and ports",
+        intro: "These rules apply to versions released under the DragonMineZ License. The code of versions released under the GPL-3.0 keeps that license.",
+        items: [
+          {
+            term: "Addons",
+            text: "You may create addons for DMZ and use its content in them, as long as they are free and you give credit. A paid addon needs our written permission.",
+          },
+          {
+            term: "Modified versions",
+            text: "You may not redistribute modified versions of DMZ.",
+          },
+          {
+            term: "Forks and ports",
+            text: "You may publish a fork or port of DMZ if you get our written permission first.",
+          },
+          {
+            term: "Modpacks",
+            text: "You may include official public DMZ releases in modpacks, unmodified and without charging for access to the mod.",
+          },
+        ],
+      },
+      {
+        title: "III. Minecraft servers",
+        intro: "This section applies to public DMZ releases. Early Access builds have their own rules in section IV.",
+        items: [
+          {
+            term: "Commercial servers",
+            text: "You may use DMZ, unmodified, on a server that earns money through sales, advertising or donations, as long as you do not charge for access to the mod or use its content outside Minecraft.",
+          },
+          {
+            term: "Identity",
+            text: "Never present your server or your build of the mod as official, or replace our links or credits with your own.",
+          },
+          {
+            term: "Violations",
+            text: "We may withdraw permission to use DMZ from any server that does not follow this policy.",
+          },
+        ],
+      },
+      {
+        title: "IV. Early Access builds",
+        intro: "Early Access exists thanks to the people who support the project. These are unfinished builds, reserved for people with access.",
+        items: [
+          {
+            term: "Do not share them",
+            text: "Do not give these builds to people without access, and do not disable or bypass the whitelist.",
+          },
+          {
+            term: "No public servers",
+            text: "Do not use Early Access builds, modified or not, on public servers. If you want to do something special with them, talk to us first.",
+          },
+          {
+            term: "Consequences",
+            text: "If you use them on a public server or share them, we may remove your access to future Early Access versions. Servers that do this cannot be advertised in our Discord.",
+          },
+        ],
+      },
+      {
+        title: "V. Enforcement and changes",
+        items: [
+          {
+            term: "Enforcement",
+            text: "We reserve the right to enforce this policy and to take legal action against unauthorized use of DMZ.",
+          },
+          {
+            term: "Changes",
+            text: "We may update this policy at any time. The version in force is the one published on this page.",
+          },
+        ],
+      },
+    ],
+    contactTitle: "Have questions or need permission?",
+    contactText: "Talk to us before you publish your project. We're happy to help.",
   },
   languages: {
     es: "Español",

@@ -172,7 +172,7 @@ const pt: Translations = {
     description: "DragonMineZ é um projeto feito por fãs para a comunidade de Minecraft e Dragon Ball Z.",
   },
   fairUse: {
-    pageTitle: "Fair Use | DragonMineZ",
+    pageTitle: "Fair Use",
     title: "Política de Fair Use",
     updated: "Última atualização: 30 de dezembro de 2026",
     intro: "Esta política explica o que você pode fazer com o DragonMineZ (DMZ). Ela cobre todo o projeto: o mod, suas versões, seu conteúdo, seu nome e seu logo. Ao usá-lo, você aceita estes termos.",

@@ -1,0 +1,17 @@
+---
+// The hair editor's 3.0 tab: /viewer plus the 3.0-only parts (horns, antennae, keep color during forms).
+// Patreon supporters, testers and staff only, through the /preview lock in the middleware.
+import Layout from "../../layouts/Layout.astro";
+import HairEditorPage from "../../components/features/editor/HairEditorPage";
+
+const code = Astro.url.searchParams.get('code') || '';
+const id = Astro.url.searchParams.get('id') || '';
+const name = Astro.url.searchParams.get('name') || '';
+---
+
+<Layout title="Hair Editor 3.0" i18nTitle="editor.title" noindex={true}>
+
+  <section class="min-h-screen pt-20 pb-6">
+    <HairEditorPage client:only="react" code={code} hairId={id} name={name} v3 />
+  </section>
+</Layout>

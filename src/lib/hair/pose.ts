@@ -25,6 +25,7 @@ export class StrandPose {
 
     strandColor = INHERIT;
     tipColor = INHERIT;
+    keepColor = false;
     segmentColors: number[] = [];
 
     ensureCapacity(count: number): void {
@@ -45,7 +46,8 @@ export class StrandPose {
         return this.restRotations[segment].transform(out.set(0, this.lengths[segment], 0)).add(this.restStarts[segment]);
     }
 
-    resolveColor(segment: number, global: number): number {
+    resolveColor(segment: number, global: number, forceGlobal = false): number {
+        if (forceGlobal && !this.keepColor) return global;
         const segmentColor = this.segmentColors[segment];
         if (segmentColor !== INHERIT) return segmentColor;
         const base = this.strandColor !== INHERIT ? this.strandColor : global;
@@ -58,6 +60,7 @@ export function buildPose(strand: HairStrand, face: HairFace, index: number, out
     buildGeometry(strand, face, index, out);
     out.strandColor = parseColor(strand.color);
     out.tipColor = parseColor(strand.tipColor);
+    out.keepColor = strand.keepColor;
     for (let k = 0; k < out.segments; k++) {
         const override = strand.getOverride(k);
         out.segmentColors[k] = override ? parseColor(override.color) : INHERIT;

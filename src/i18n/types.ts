@@ -13,12 +13,14 @@ export interface Translations {
     confirm: string;
     back: string;
     platform: string;
+    downloadFrom: string;
     connectionError: string;
   };
   nav: {
     download: string;
     discord: string;
     hairsalon: string;
+    forum: string;
     wiki: string;
     login: string;
     logout: string;
@@ -27,7 +29,10 @@ export interface Translations {
     hero: {
       title: string;
       subtitle: string;
+      subtitle2: string;
       cta: string;
+      latest: string;
+      caption: string;
     };
     aurora: {
       tag: string;
@@ -45,12 +50,6 @@ export interface Translations {
     video: {
       title: string;
       description: string;
-    };
-    vote: {
-      tag: string;
-      title: string;
-      description: string;
-      cta: string;
     };
     gallery: {
       title: string;
@@ -177,6 +176,7 @@ export interface Translations {
     title500: string;
     desc500: string;
     goHome: string;
+    retry: string;
     api: {
       alreadyExists: string;
       recordNotFound: string;
@@ -314,29 +314,36 @@ export interface Translations {
     statusCopiedStrand: string;
     statusInvalidCode: string;
     statusLimit: string;
+    mixed: string;
+    strandsSelected: string;
+    strandsLimited: string;
+    statusStrandLimit: string;
+    sectionGenerate: string;
+    generateInfo: string;
+    generateTarget: string;
+    generateAll: string;
+    generate: string;
+    keepColor: string;
+    keepColorHint: string;
+    formColor: string;
+    formColorHint: string;
+    helpBox: string;
+    helpMulti: string;
+    raceMode: string;
+    modeHair: string;
+    modeHorns: string;
+    modeAntennae: string;
+    titleHair: string;
+    titleHorns: string;
+    titleAntennae: string;
+    sectionHorns: string;
+    sectionAntennae: string;
     loadError: string;
     webglError: string;
     background: string;
     backgroundPlain: string;
     backgroundTimeChamber: string;
     backgroundNamek: string;
-  };
-  votepage: {
-    title: string;
-    before_start_title: string;
-    before_start_desc: string;
-    schedule_text: string;
-    vote_button: string;
-    zamasu_desc: string;
-    moro_desc: string;
-    tsufuru_desc: string;
-    confirm_title: string;
-    confirm_desc: string;
-    success_title: string;
-    success_desc: string;
-    stats_title: string;
-    stats_desc: string;
-    total_votes: string;
   };
 }
 

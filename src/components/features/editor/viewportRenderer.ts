@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { DEG_TO_RAD, PIXEL, Quat, RAD_TO_DEG, Vec3 } from '../../../lib/hair/math';
-import { flatIndex, type HairFace } from '../../../lib/hair/faces';
+import { flatIndex, STRAND_COUNT, type HairFace } from '../../../lib/hair/faces';
 import type { CustomHair } from '../../../lib/hair/customHair';
 import type { HairStrand } from '../../../lib/hair/strand';
 import { buildGeometry, StrandPose } from '../../../lib/hair/pose';
 import { intersectPick } from '../../../lib/hair/mesh';
 import { addSegment, MIN_SEGMENT_LENGTH, removeSegment, resizeLength } from '../../../lib/hair/limits';
-import type { HairEditorState } from '../../../lib/hair/editorState';
+import type { HairEditorState, StrandKey } from '../../../lib/hair/editorState';
 import { HairScene, NO_STRAND } from './hairScene';
 
 const PERIOD_MS = 2000;
@@ -15,7 +15,8 @@ const HOLD_MS = 800;
 const FALL_MS = 350;
 const CLICK_DRAG_THRESHOLD = 3;
 const ORBIT_SPEED = 0.5;
-const CURVE_DEGREES_PER_PIXEL = 0.75;
+const CURVE_DEGREES_PER_PIXEL = 1.5;
+const BOX_SAMPLES = 3;
 const ROTATION_PROBE = 0.2;
 const MIN_SCREEN_LENGTH = 2;
 const BASE_FRUSTUM = 30;
@@ -27,9 +28,23 @@ const CAMERA_DISTANCE = 200;
 export type ViewPreset = 'front' | 'back' | 'left' | 'right' | 'reset';
 export type ToolMode = 'grow' | 'rotate' | 'curve';
 
+export interface BoxRect {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
 export interface ViewportCallbacks {
     onToolChange?: (active: boolean) => void;
     onLimit?: () => void;
+    onBox?: (rect: BoxRect | null) => void;
+}
+
+interface ToolTarget {
+    key: StrandKey;
+    original: HairStrand;
+    baseRotation: Quat;
 }
 
 interface Hit {
@@ -60,6 +75,8 @@ export class HairViewportRenderer {
     private builtRevision = -1;
     private builtHiddenVersion = -1;
     private builtColor = '';
+    private builtForced = false;
+    private readonly mask = new Float32Array(STRAND_COUNT);
     private frame = 0;
     private disposed = false;
 
@@ -81,11 +98,12 @@ export class HairViewportRenderer {
     private pendingTool: ToolMode | null = null;
     private pressAlt = false;
     private pressShift = false;
+    private pressCtrl = false;
+    private boxing = false;
     private hover: Hit | null = null;
 
     private tool: ToolMode | null = null;
-    private toolFace: HairFace | null = null;
-    private toolIndex = -1;
+    private targets: ToolTarget[] = [];
     private toolOriginal: HairStrand | null = null;
     private toolStartX = 0;
     private toolStartY = 0;
@@ -146,18 +164,20 @@ export class HairViewportRenderer {
     }
 
     cancelTool(): boolean {
-        if (!this.tool || !this.toolFace || !this.toolOriginal) return false;
-        const strand = this.state.style().getStrand(this.toolFace, this.toolIndex);
-        if (strand) {
-            strand.copyFrom(this.toolOriginal);
-            this.state.propagateMirror();
-            this.state.style().markChanged();
-        }
+        if (!this.tool) return false;
+        this.restoreTargets();
         this.endTool();
         this.state.notify();
         return true;
     }
 
+    private restoreTargets(): void {
+        for (const target of this.targets) {
+            this.state.style().getStrand(target.key.face, target.key.index)?.copyFrom(target.original);
+            this.state.propagateMirror(target.key);
+        }
+        this.state.style().markChanged();
+    }
     private loop = (): void => {
         if (this.disposed) return;
         this.frame = requestAnimationFrame(this.loop);
@@ -174,11 +194,12 @@ export class HairViewportRenderer {
         this.zoom += (this.targetZoom - this.zoom) * 0.3;
         this.updateCamera(width, height);
         this.updateHairMesh();
-        this.hairScene.setSkinColor(this.state.globalColor());
+        this.hairScene.setSkinColor(this.state.previewColor());
         this.hairScene.setBodyVisible(this.state.bodyVisible);
-        this.hairScene.setHairBaseVisible(this.state.hairBase);
+        this.hairScene.setHairBaseVisible(this.state.showsHairBase());
 
         const uniforms = this.hairScene.hairMaterial.uniforms;
+        uniforms.uMask.value = this.state.selectionMask(this.mask);
         if (this.state.selectedFace) {
             uniforms.uSelected.value = flatIndex(this.state.selectedFace, this.state.selectedIndex);
             uniforms.uSelectedSegment.value = this.state.selectedSegment;
@@ -216,13 +237,15 @@ export class HairViewportRenderer {
 
     private updateHairMesh(): void {
         const style = this.state.style();
-        const color = this.state.globalColor();
-        if (style === this.builtStyle && style.revision === this.builtRevision && this.builtHiddenVersion === this.state.hiddenVersion && color === this.builtColor) return;
+        const color = this.state.previewColor();
+        const forced = this.state.formColor() !== null;
+        if (style === this.builtStyle && style.revision === this.builtRevision && this.builtHiddenVersion === this.state.hiddenVersion && color === this.builtColor && forced === this.builtForced) return;
         this.builtStyle = style;
         this.builtRevision = style.revision;
         this.builtHiddenVersion = this.state.hiddenVersion;
         this.builtColor = color;
-        this.hairScene.setHair(style, color, { isHidden: (face, index) => this.state.isHidden(face, index) });
+        this.builtForced = forced;
+        this.hairScene.setHair(style, color, { isHidden: (face, index) => this.state.isHidden(face, index), forceGlobal: forced });
     }
 
     private canvasPoint(event: PointerEvent | WheelEvent): { x: number; y: number } {
@@ -297,19 +320,20 @@ export class HairViewportRenderer {
         this.pressButton = event.button;
         this.pressAlt = event.altKey;
         this.pressShift = event.shiftKey;
+        this.pressCtrl = event.ctrlKey || event.metaKey;
         this.orbiting = false;
+        this.boxing = false;
         this.panning = event.button === 1;
         this.pendingTool = event.button === 0
-            ? (event.shiftKey ? 'grow' : (event.ctrlKey || event.metaKey ? 'curve' : (event.altKey ? 'rotate' : null)))
+            ? (event.shiftKey ? 'grow' : (this.pressCtrl ? 'curve' : (event.altKey ? 'rotate' : null)))
             : null;
-        if (event.button === 0 && (event.altKey || event.shiftKey || event.ctrlKey)) event.preventDefault();
+        if (event.button === 0 && (event.altKey || event.shiftKey || this.pressCtrl)) event.preventDefault();
     };
 
     private onPointerMove = (event: PointerEvent): void => {
         const point = this.canvasPoint(event);
         if (this.pointerId === -1) {
-            const hit = this.pick(point.x, point.y, this.unlocked);
-            this.hover = hit;
+            this.hover = this.pick(point.x, point.y, this.unlocked);
             return;
         }
         if (event.pointerId !== this.pointerId) return;
@@ -317,11 +341,20 @@ export class HairViewportRenderer {
             this.dragTool(point.x, point.y);
             return;
         }
+        if (this.boxing) {
+            this.callbacks.onBox?.(this.boxRect(point.x, point.y));
+            return;
+        }
         const moved = Math.hypot(point.x - this.pressX, point.y - this.pressY) > CLICK_DRAG_THRESHOLD;
         if (this.pressButton === 0 && this.pendingTool) {
             if (moved) {
                 const mode = this.pendingTool;
                 this.pendingTool = null;
+                if (mode === 'curve' && !this.pick(this.pressX, this.pressY, this.unlocked)) {
+                    this.boxing = true;
+                    this.callbacks.onBox?.(this.boxRect(point.x, point.y));
+                    return;
+                }
                 this.beginTool(mode, this.pressX, this.pressY);
                 if (this.tool) this.dragTool(point.x, point.y);
             }
@@ -349,8 +382,10 @@ export class HairViewportRenderer {
         if (this.tool) {
             this.endTool();
             this.state.notify();
+        } else if (this.boxing) {
+            this.boxSelect(this.boxRect(point.x, point.y));
         } else if (this.pressButton === 0 && !this.orbiting) {
-            this.pickSelection(point.x, point.y, this.pressAlt);
+            this.pickSelection(point.x, point.y);
         } else if (this.pressButton === 2 && !this.panning) {
             this.secondaryClick(point.x, point.y, this.pressShift || event.shiftKey);
         }
@@ -375,24 +410,68 @@ export class HairViewportRenderer {
                 this.canvas.blur();
             }
         }
+        if (this.boxing) this.callbacks.onBox?.(null);
         this.pointerId = -1;
         this.pressButton = -1;
         this.orbiting = false;
         this.panning = false;
+        this.boxing = false;
         this.pendingTool = null;
     }
 
-    private pickSelection(x: number, y: number, alt: boolean): void {
-        const hit = this.pick(x, y, this.unlocked);
+    private boxRect(x: number, y: number): BoxRect {
+        return { left: Math.min(x, this.pressX), top: Math.min(y, this.pressY), width: Math.abs(x - this.pressX), height: Math.abs(y - this.pressY) };
+    }
+
+    private boxSelect(rect: BoxRect): void {
+        const mesh = this.hairScene.mesh;
+        if (!mesh) return;
+        const keys: StrandKey[] = [];
+        const seen = new Set<number>();
+        const rotation = new Quat();
+        const point = new Vec3();
+        const screen = new Vec3();
+        for (const entry of mesh.picks) {
+            const flat = flatIndex(entry.face, entry.index);
+            if (seen.has(flat) || this.state.isLocked(entry.face, entry.index) || this.state.isHidden(entry.face, entry.index)) continue;
+            entry.inverseRotation.invert(rotation);
+            for (let s = 0; s < BOX_SAMPLES; s++) {
+                const y = entry.bottom + (entry.top - entry.bottom) * (s / (BOX_SAMPLES - 1));
+                rotation.transform(point.set(0, y, 0)).add(entry.start);
+                this.headToScreen(point, screen);
+                if (screen.x >= rect.left && screen.x <= rect.left + rect.width && screen.y >= rect.top && screen.y <= rect.top + rect.height) {
+                    seen.add(flat);
+                    keys.push({ face: entry.face, index: entry.index });
+                    break;
+                }
+            }
+        }
+        this.state.addToSelection(keys);
+    }
+
+    private pickSelection(x: number, y: number): void {
         const state = this.state;
+        const hit = this.pick(x, y, this.unlocked);
+        if (this.pressCtrl) {
+            if (hit) state.toggleSelection(hit.face, hit.index);
+            return;
+        }
         if (!hit) {
             state.clearSelection();
-        } else if (state.selectedFace === hit.face && state.selectedIndex === hit.index && alt) {
+        } else if (this.pressAlt && state.isSelected(hit.face, hit.index)) {
+            state.makePrimary(hit.face, hit.index);
             state.selectSegment(hit.segment);
         } else {
             state.select(hit.face, hit.index);
-            if (alt) state.selectSegment(hit.segment);
+            if (this.pressAlt) state.selectSegment(hit.segment);
         }
+    }
+
+    private toolKeys(): StrandKey[] {
+        return this.state.selectedKeys().filter((key) => {
+            const strand = this.state.style().getStrand(key.face, key.index);
+            return !!strand && strand.isVisible() && !this.state.isLocked(key.face, key.index) && !this.state.isHidden(key.face, key.index);
+        });
     }
 
     private secondaryClick(x: number, y: number, shift: boolean): void {
@@ -402,37 +481,45 @@ export class HairViewportRenderer {
             state.setBodyVisible(!state.bodyVisible);
             return;
         }
-        if (!state.hasSelection() || hit.face !== state.selectedFace || hit.index !== state.selectedIndex) return;
-        if (state.isLocked(hit.face, hit.index)) return;
-        const strand = state.selectedStrand();
-        if (!strand || !strand.isVisible()) return;
-        const preview = strand.copy();
-        const changed = shift ? removeSegment(preview) : addSegment(preview, state.limits.maxSegments, state.limits.maxLength);
-        if (!changed) {
+        if (!state.isSelected(hit.face, hit.index) || state.isLocked(hit.face, hit.index)) return;
+        const previews = this.toolKeys().map((key) => {
+            const preview = state.style().getStrand(key.face, key.index)!.copy();
+            const changed = shift ? removeSegment(preview) : addSegment(preview, state.limits.maxSegments, state.limits.maxLength);
+            return { key, preview, changed };
+        }).filter((entry) => entry.changed);
+        if (previews.length === 0) {
             this.callbacks.onLimit?.();
             return;
         }
         state.recordStep();
-        state.modifySelected((target) => target.copyFrom(preview));
+        for (const entry of previews) state.modify([entry.key], (target) => target.copyFrom(entry.preview), true);
     }
 
     private beginTool(mode: ToolMode, x: number, y: number): void {
         const state = this.state;
         const hit = this.pick(x, y, this.unlocked);
-        if (hit && (hit.face !== state.selectedFace || hit.index !== state.selectedIndex)) state.select(hit.face, hit.index);
-        if (!state.selectedFace || state.isLocked(state.selectedFace, state.selectedIndex)) return;
-        const strand = state.style().getStrand(state.selectedFace, state.selectedIndex);
+        if (hit && !state.isSelected(hit.face, hit.index)) state.select(hit.face, hit.index);
+        else if (hit) state.makePrimary(hit.face, hit.index);
+        const face = state.selectedFace;
+        if (!face || state.isLocked(face, state.selectedIndex)) return;
+        const strand = state.style().getStrand(face, state.selectedIndex);
         if (!strand || !strand.isVisible()) return;
 
         state.recordStep();
         this.tool = mode;
-        this.toolFace = state.selectedFace;
-        this.toolIndex = state.selectedIndex;
+        this.targets = this.toolKeys().map((key) => {
+            const original = state.style().getStrand(key.face, key.index)!.copy();
+            const baseRotation = new Quat()
+                .rotateX(original.rotationX * DEG_TO_RAD)
+                .rotateY(original.rotationY * DEG_TO_RAD)
+                .rotateZ(original.rotationZ * DEG_TO_RAD);
+            return { key, original, baseRotation };
+        });
         this.toolOriginal = strand.copy();
         this.toolStartX = x;
         this.toolStartY = y;
         const pose = new StrandPose();
-        buildGeometry(this.toolOriginal, this.toolFace, this.toolIndex, pose);
+        buildGeometry(this.toolOriginal, face, state.selectedIndex, pose);
         this.rootLocal.copy(pose.root);
         this.tipLocal.copy(pose.restTip);
         this.headToScreen(this.rootLocal, this.rootScreen);
@@ -456,25 +543,30 @@ export class HairViewportRenderer {
 
     private endTool(): void {
         this.tool = null;
-        this.toolFace = null;
+        this.targets = [];
         this.toolOriginal = null;
         this.callbacks.onToolChange?.(false);
     }
 
     private dragTool(x: number, y: number): void {
-        if (!this.tool || !this.toolFace || !this.toolOriginal) return;
-        const strand = this.state.style().getStrand(this.toolFace, this.toolIndex);
-        if (!strand) return;
-        strand.copyFrom(this.toolOriginal);
-        if (this.tool === 'grow') this.grow(strand, x, y);
-        else if (this.tool === 'rotate') this.rotate(strand, x, y);
-        else this.curve(strand, x, y);
-        this.state.propagateMirror();
+        if (!this.tool || !this.toolOriginal) return;
+        let limited = false;
+        for (const target of this.targets) {
+            const strand = this.state.style().getStrand(target.key.face, target.key.index);
+            if (!strand) continue;
+            strand.copyFrom(target.original);
+            if (this.tool === 'grow') limited = this.grow(strand, target, x, y) || limited;
+            else if (this.tool === 'rotate') this.rotate(strand, target, x, y);
+            else this.curve(strand, target, x, y);
+            this.state.propagateMirror(target.key);
+        }
+        if (limited && !this.atLimit) this.callbacks.onLimit?.();
+        this.atLimit = limited;
         this.state.style().markChanged();
         this.state.notify();
     }
 
-    private grow(strand: HairStrand, x: number, y: number): void {
+    private grow(strand: HairStrand, target: ToolTarget, x: number, y: number): boolean {
         let dirX = this.tipScreen.x - this.rootScreen.x;
         let dirY = this.tipScreen.y - this.rootScreen.y;
         const screenLength = Math.hypot(dirX, dirY);
@@ -486,31 +578,29 @@ export class HairViewportRenderer {
             dirY /= screenLength;
         }
         const projected = (x - this.toolStartX) * dirX + (y - this.toolStartY) * dirY;
-        const length = this.toolOriginal!.length + projected / this.pixelsPerHairPixel;
+        const length = target.original.length + projected / this.pixelsPerHairPixel;
         const maxLength = this.state.limits.maxLength;
         resizeLength(strand, length, this.state.limits.maxSegments, maxLength);
-        const limited = length >= maxLength || length <= MIN_SEGMENT_LENGTH;
-        if (limited && !this.atLimit) this.callbacks.onLimit?.();
-        this.atLimit = limited;
+        return length >= maxLength || length <= MIN_SEGMENT_LENGTH;
     }
 
-    private rotate(strand: HairStrand, x: number, y: number): void {
+    private rotate(strand: HairStrand, target: ToolTarget, x: number, y: number): void {
         const startAngle = Math.atan2(this.toolStartY - this.rootScreen.y, this.toolStartX - this.rootScreen.x);
         const currentAngle = Math.atan2(y - this.rootScreen.y, x - this.rootScreen.x);
         const angle = (currentAngle - startAngle) * this.rotationSign;
-        const rotated = new Quat().rotationAxis(angle, this.viewAxis.x, this.viewAxis.y, this.viewAxis.z).mul(this.toolBaseRotation);
+        const rotated = new Quat().rotationAxis(angle, this.viewAxis.x, this.viewAxis.y, this.viewAxis.z).mul(target.baseRotation);
         const euler = rotated.getEulerAnglesXYZ(new Vec3());
         strand.setRotation(euler.x * RAD_TO_DEG, euler.y * RAD_TO_DEG, euler.z * RAD_TO_DEG);
     }
 
-    private curve(strand: HairStrand, x: number, y: number): void {
+    private curve(strand: HairStrand, target: ToolTarget, x: number, y: number): void {
         const pixels = Math.hypot(x - this.toolStartX, y - this.toolStartY);
         const drag = this.screenDirectionToHead(x - this.toolStartX, y - this.toolStartY);
         if (pixels < 1.0e-3 || drag.lengthSquared() < 1.0e-12) return;
         drag.normalize();
-        this.toolBaseRotation.clone().conjugate().transform(drag);
+        target.baseRotation.clone().conjugate().transform(drag);
         const degrees = pixels * CURVE_DEGREES_PER_PIXEL;
-        const original = this.toolOriginal!;
+        const original = target.original;
         strand.setBend(original.bendX + drag.z * degrees, original.bendY, original.bendZ - drag.x * degrees);
     }
 

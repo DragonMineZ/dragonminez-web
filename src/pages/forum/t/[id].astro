@@ -1,0 +1,134 @@
+---
+import Layout from "@/layouts/ForumLayout.astro";
+import PostList from "@/components/forum/PostList.astro";
+import AnnouncementPost from "@/components/forum/AnnouncementPost.astro";
+import { prisma } from "@/lib/prisma.ts";
+import { getLang, t } from "@/lib/forum/i18n/index.ts";
+import { allowsReplies, canEditThread, canRemoveThread, canSeeThread, isStaff } from "@/lib/forum/guard.ts";
+import { renderMarkdown } from "@/lib/forum/text.ts";
+import { LABELS } from "@/lib/forum/schemas.ts";
+
+const lang = getLang(Astro.request);
+const user = Astro.locals.user;
+const id = /^\d{1,9}$/.test(Astro.params.id ?? "") ? Number(Astro.params.id) : 0;
+const thread = id
+  ? await prisma.thread.findUnique({
+      where: { id },
+      include: { category: true, author: { select: { id: true, username: true } }, server: true },
+    })
+  : null;
+if (!thread || !canSeeThread(thread, user)) {
+  return Astro.rewrite("/404");
+}
+// A server's thread lives on its listing page.
+if (thread.server) return Astro.redirect(`/forum/servers/${thread.server.id}${Astro.url.search}`);
+const page = Number(Astro.url.searchParams.get("page")) || 1;
+const staff = isStaff(user);
+const catHref = thread.category.kind === "servers" ? "/forum/servers" : `/forum/c/${thread.category.slug}`;
+const back = Astro.url.pathname + Astro.url.search;
+const btn = "rounded-xl border border-line bg-surface px-3 py-1.5 text-sm hover:bg-hover transition-colors";
+// Announcements read like a blog post: banner, one big box with title, text and a second image, comments below.
+const blog = thread.category.slug === "announcements";
+const replies = allowsReplies(thread.category);
+const opening = blog ? await prisma.post.findFirst({ where: { threadId: thread.id }, orderBy: { id: "asc" } }) : null;
+const date = thread.createdAt.toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+// Moderators may pin announcements but only admins remove them (archive, delete).
+const removable = canRemoveThread(thread.category, user);
+const controls = [
+  { action: "pin", value: thread.pinned ? "0" : "1", label: thread.pinned ? "forum.unpin" : "forum.pin" },
+  // No replies (announcements, guides): nothing to lock, so archive instead.
+  ...(replies
+    ? [{ action: "lock", value: thread.locked ? "0" : "1", label: thread.locked ? "forum.unlock" : "forum.lock" }]
+    : removable
+      ? [{ action: "archive", value: thread.archived ? "0" : "1", label: thread.archived ? "forum.unarchive" : "forum.archive" }]
+      : []),
+];
+---
+
+<Layout title={thread.title} description={thread.subtitle ?? thread.title} blog={blog && !!opening} crumbs={blog ? [{ label: t(lang, `cat.${thread.category.slug}.name`), href: catHref }] : []}>
+  {blog && opening && (
+    <AnnouncementPost
+      title={thread.title}
+      subtitle={thread.subtitle}
+      cover={thread.cover}
+      image={thread.image}
+      html={renderMarkdown(opening.body)}
+      date={date}
+      author={thread.author.username}
+    >
+    </AnnouncementPost>
+  )}
+  <div class:list={["container-base max-w-4xl space-y-4", blog && opening && "mt-6"]}>
+    {!(blog && opening) && (
+      <>
+        <nav class="text-sm text-muted flex flex-wrap gap-x-2">
+          <a href="/forum" class="hover:text-foreground">{t(lang, "nav.forum")}</a>
+          <span>/</span>
+          <a href={catHref} class="hover:text-foreground">{t(lang, `cat.${thread.category.slug}.name`)}</a>
+        </nav>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-semibold break-words min-w-0">{thread.title}</h1>
+          {thread.pinned && (
+            <span class="flex items-center gap-1 rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-text">
+              <span class="material-symbols-rounded text-base">push_pin</span>{t(lang, "forum.pinned")}
+            </span>
+          )}
+          {thread.locked && (
+            <span class="flex items-center gap-1 rounded-md bg-line px-2 py-0.5 text-xs font-semibold text-muted">
+              <span class="material-symbols-rounded text-base">lock</span>{t(lang, "forum.locked")}
+            </span>
+          )}
+          {thread.archived && (
+            <span class="flex items-center gap-1 rounded-md bg-line px-2 py-0.5 text-xs font-semibold text-muted">
+              <span class="material-symbols-rounded text-base">inventory_2</span>{t(lang, "forum.archived")}
+            </span>
+          )}
+          {thread.labels.map((label) => (
+            <span class="flex items-center gap-1 rounded-md bg-line px-2 py-0.5 text-xs font-semibold text-foreground" title={t(lang, `label.${label}.hint`)}>
+              <span class="material-symbols-rounded text-base">smart_toy</span>{t(lang, `label.${label}`)}
+            </span>
+          ))}
+          {thread.tags.map((tag) => (
+            <a href={`${catHref}?tag=${tag}`} class="rounded-full border border-line px-2 py-0.5 text-xs text-muted hover:text-foreground">{t(lang, `tag.${tag}`)}</a>
+          ))}
+        </div>
+      </>
+    )}
+
+    {staff && (
+      <div class="flex flex-wrap gap-2">
+        {canEditThread(thread.category, user) && <a href={`/forum/t/${thread.id}/edit`} class={btn}>{t(lang, "forum.edit")}</a>}
+        {controls.map((c) => (
+          <form method="post" action={`/forum/act/${c.action}`}>
+            <input type="hidden" name="threadId" value={thread.id} />
+            <input type="hidden" name="value" value={c.value} />
+            <input type="hidden" name="back" value={back} />
+            <button class={btn}>{t(lang, c.label)}</button>
+          </form>
+        ))}
+        {LABELS.map((label) => {
+          const on = thread.labels.includes(label);
+          return (
+            <form method="post" action="/forum/act/label">
+              <input type="hidden" name="threadId" value={thread.id} />
+              <input type="hidden" name="label" value={label} />
+              <input type="hidden" name="value" value={on ? "0" : "1"} />
+              <input type="hidden" name="back" value={back} />
+              <button class={btn}>{t(lang, on ? "label.remove" : "label.add", { label: t(lang, `label.${label}`) })}</button>
+            </form>
+          );
+        })}
+        {removable && (
+          <form method="post" action="/forum/act/delete-thread" onsubmit={`return confirm(${JSON.stringify(t(lang, "forum.deleteThread.confirm"))})`}>
+            <input type="hidden" name="threadId" value={thread.id} />
+            <input type="hidden" name="back" value={back} />
+            <button class={`${btn} text-error`}>{t(lang, "forum.deleteThread")}</button>
+          </form>
+        )}
+      </div>
+    )}
+
+    {/* Announcements take no comments: the blog box above is the whole page. */}
+    {!(blog && opening) && <PostList thread={{ id: thread.id, locked: thread.locked }} page={page} replies={replies} />}
+  </div>
+</Layout>

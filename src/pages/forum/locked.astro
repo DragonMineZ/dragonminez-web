@@ -1,0 +1,54 @@
+---
+// Holding page while the forum is locked (see lib/forum/access.ts). The middleware rewrites every other forum URL here for
+// anyone without staff or early access.
+import { SignInButton, SignOutButton } from "@clerk/astro/components";
+import Layout from "@/layouts/ForumLayout.astro";
+import { getLang, t } from "@/lib/forum/i18n/index.ts";
+import { isPreview, mayEnter } from "@/lib/forum/access.ts";
+
+const lang = getLang(Astro.request);
+const user = Astro.locals.user;
+const patreon = "https://www.patreon.com/DragonMineZ";
+// The middleware also rewrites work-in-progress pages (/preview/*) here: same people, other wording.
+const preview = isPreview(Astro.originPathname);
+const back = preview ? Astro.originPathname : "/forum";
+// Staff and early access have no reason to be here.
+if (mayEnter(user)) return Astro.redirect(back);
+Astro.response.status = 403;
+---
+
+<Layout title={t(lang, preview ? "locked.preview.title" : "locked.title")} noindex minimal>
+  <div class="container-base max-w-2xl py-16 sm:py-24">
+    <div class="rounded-2xl border border-line bg-surface px-6 py-12 text-center sm:px-12">
+      <div class="space-y-6">
+        <h1 class="text-3xl font-semibold sm:text-4xl">{t(lang, preview ? "locked.preview.title" : "locked.title")}</h1>
+        <p class="mx-auto max-w-md text-muted">{t(lang, preview ? "locked.preview.text" : "locked.text")}</p>
+        <ul hidden={preview} class="mx-auto grid max-w-md grid-cols-1 gap-3 text-left text-sm sm:grid-cols-2">
+          {[["campaign", "locked.f1"], ["rate_review", "locked.f2"], ["menu_book", "locked.f3"], ["dns", "locked.f4"]].map(([icon, key]) => (
+            <li class="flex items-center gap-3 rounded-xl border border-line bg-hover px-3 py-2.5">
+              <span class="material-symbols-rounded text-xl text-muted" aria-hidden="true">{icon}</span>
+              {t(lang, key)}
+            </li>
+          ))}
+        </ul>
+        {user ? (
+          <div class="space-y-4">
+            <p class="text-sm text-muted">{t(lang, "locked.notStaff", { name: user.username })}</p>
+            <SignOutButton class="cursor-pointer rounded-xl border border-line px-5 py-2.5 font-semibold transition-colors hover:bg-hover">
+              {t(lang, "nav.logout")}
+            </SignOutButton>
+          </div>
+        ) : (
+          <SignInButton mode="modal" forceRedirectUrl={back} class="cursor-pointer rounded-xl bg-accent px-6 py-3 font-semibold text-on-accent transition-[filter] hover:brightness-110">
+            {t(lang, "locked.login")}
+          </SignInButton>
+        )}
+        <p>
+          <a href={patreon} target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline">
+            <i class="fa-brands fa-patreon" aria-hidden="true"></i>{t(lang, "locked.patreon")}
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</Layout>

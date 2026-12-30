@@ -19,8 +19,8 @@ export default function HairOutliner({ state, onCodeAction, className = '' }: Ha
     const nonEmpty = state.nonEmptySlots();
     const strand = state.selectedStrand();
     const selected = state.hasSelection();
-    const hidden = selected && state.selectedFace ? state.isHidden(state.selectedFace, state.selectedIndex) : false;
-    const locked = selected && state.selectedFace ? state.isLocked(state.selectedFace, state.selectedIndex) : false;
+    const hidden = state.selectionState(state.hidden) === 'checked';
+    const locked = state.selectionState(state.locked) === 'checked';
 
     return (
         <Panel title={tr('outliner')} className={className}>
@@ -57,11 +57,14 @@ export default function HairOutliner({ state, onCodeAction, className = '' }: Ha
                     {Array.from({ length: face.maxStrands }, (_, index) => {
                         const cellStrand = style.getStrand(face, index);
                         const visible = !!cellStrand && cellStrand.isVisible();
-                        const isSelected = state.selectedFace === face && state.selectedIndex === index;
+                        const isPrimary = state.selectedFace === face && state.selectedIndex === index;
+                        const isSelected = state.isSelected(face, index);
                         const isHidden = state.isHidden(face, index);
                         const isLocked = state.isLocked(face, index);
-                        const tone = isSelected
+                        const tone = isPrimary
                             ? 'bg-foreground text-background border-foreground shadow-glow-strong'
+                            : isSelected
+                                ? 'bg-foreground/60 text-background border-foreground/60'
                             : visible
                                 ? 'bg-glass-strong text-foreground border-glass-strong hover:border-foreground/40'
                                 : 'bg-surface text-muted border-glass hover:border-glass-strong hover:text-foreground';
@@ -69,7 +72,11 @@ export default function HairOutliner({ state, onCodeAction, className = '' }: Ha
                             <button
                                 key={index}
                                 type="button"
-                                onClick={() => (isSelected ? state.clearSelection() : state.select(face, index))}
+                                onClick={(event) => {
+                                    if (event.ctrlKey || event.metaKey) state.toggleSelection(face, index);
+                                    else if (isPrimary && !state.isMultiSelection()) state.clearSelection();
+                                    else state.select(face, index);
+                                }}
                                 className={`relative h-10 rounded-xl border text-xs font-bold transition-all duration-300 active:scale-95 cursor-pointer ${tone} ${isHidden ? 'opacity-50' : ''}`}
                             >
                                 {index + 1}
@@ -80,12 +87,12 @@ export default function HairOutliner({ state, onCodeAction, className = '' }: Ha
                     })}
                 </div>
 
-                {selected && state.selectedFace ? (
+                {selected ? (
                     <div className="grid grid-cols-2 gap-1.5">
                         <EditorButton
                             icon={hidden ? 'visibility' : 'visibility_off'}
                             active={hidden}
-                            onClick={() => state.toggleHidden(state.selectedFace!, state.selectedIndex)}
+                            onClick={() => state.setHiddenSelected(!hidden)}
                             className="h-8"
                         >
                             {tr(hidden ? 'show' : 'hide')}
@@ -93,7 +100,7 @@ export default function HairOutliner({ state, onCodeAction, className = '' }: Ha
                         <EditorButton
                             icon={locked ? 'lock_open' : 'lock'}
                             active={locked}
-                            onClick={() => state.toggleLocked(state.selectedFace!, state.selectedIndex)}
+                            onClick={() => state.setLockedSelected(!locked)}
                             className="h-8"
                         >
                             {tr(locked ? 'unlock' : 'lock')}
@@ -103,7 +110,7 @@ export default function HairOutliner({ state, onCodeAction, className = '' }: Ha
                     <p className="text-[11px] text-muted px-1">{tr('noSelection')}</p>
                 )}
 
-                {strand && strand.isVisible() && state.selectedFace && (
+                {strand && strand.isVisible() && state.selectedFace && !state.isMultiSelection() && (
                     <div className="flex flex-col gap-0.5 rounded-2xl border border-glass bg-background/40 p-1.5 max-h-48 overflow-y-auto">
                         {Array.from({ length: strand.segments + 1 }, (_, row) => {
                             const isRowSelected = row === 0 ? state.selectedSegment < 0 : state.selectedSegment === row - 1;

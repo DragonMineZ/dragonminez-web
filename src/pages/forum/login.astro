@@ -1,0 +1,20 @@
+---
+// "Log in" target of the forum: the website's Clerk modal (Discord). Logged-in visitors go straight back to where they were.
+import { SignInButton } from "@clerk/astro/components";
+import ForumLayout from "@/layouts/ForumLayout.astro";
+import { getLang, t } from "@/lib/forum/i18n/index.ts";
+import { safeNext } from "@/lib/forum/redirect.ts";
+
+const lang = getLang(Astro.request);
+const next = safeNext(Astro.url.searchParams.get("next"));
+if (Astro.locals.user) return Astro.redirect(next);
+---
+
+<ForumLayout title={t(lang, "nav.login")} noindex>
+  <div class="container-base max-w-md space-y-6 py-16 text-center">
+    <h1 class="text-3xl font-semibold">{t(lang, "auth.required")}</h1>
+    <SignInButton mode="modal" forceRedirectUrl={next} class="cursor-pointer rounded-xl bg-accent px-6 py-3 font-semibold text-on-accent transition-[filter] hover:brightness-110">
+      {t(lang, "nav.login")}
+    </SignInButton>
+  </div>
+</ForumLayout>

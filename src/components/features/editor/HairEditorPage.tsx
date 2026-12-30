@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../../../i18n';
 import { HairEditorState } from '../../../lib/hair/editorState';
+import type { RaceShape } from '../../../lib/hair/presets';
 import Modal from '../../ui/Modal';
 import HairOutliner, { type CodeAction } from './HairOutliner';
 import HairInspector from './HairInspector';
 import HairViewport, { type HairViewportHandle } from './HairViewport';
-import { EditorButton, formatText, IconButton, isTypingTarget, useEditorVersion } from './editorUi';
+import { EditorButton, formatText, IconButton, isTypingTarget, PillTab, useEditorVersion } from './editorUi';
 
 interface HairEditorPageProps {
     code: string;
     hairId?: string;
     name?: string;
+    /** The 3.0 tab (/preview/editor, Patreon and staff only): horns, antennae and keep color during forms. */
+    v3?: boolean;
 }
 
 type Status = { text: string; tone: 'success' | 'warning' } | null;
@@ -18,8 +21,13 @@ type Dialog = { mode: 'importStyle' | 'importFull' } | { mode: 'export'; code: s
 
 const STATUS_MS = 2600;
 const DEFAULT_PRESET = 1;
+const SHAPES: { shape: RaceShape; key: string }[] = [
+    { shape: 'hair', key: 'Hair' },
+    { shape: 'horns', key: 'Horns' },
+    { shape: 'antenna', key: 'Antennae' },
+];
 
-export default function HairEditorPage({ code, hairId = '', name = '' }: HairEditorPageProps) {
+export default function HairEditorPage({ code, hairId = '', name = '', v3 = false }: HairEditorPageProps) {
     const { t } = useLanguage();
     const tr = useCallback((key: string) => t(`editor.${key}`), [t]);
     const state = useMemo(() => new HairEditorState(), []);
@@ -76,6 +84,14 @@ export default function HairEditorPage({ code, hairId = '', name = '' }: HairEdi
     const onLimit = useCallback(() => showStatus(tr('statusLimit'), 'warning'), [showStatus, tr]);
 
     useEffect(() => () => window.clearTimeout(statusTimer.current), []);
+
+    useEffect(() => {
+        state.onLimit = () => showStatus(formatText(tr('statusStrandLimit'), { max: state.maxStrands() }), 'warning');
+        return () => {
+            state.onLimit = null;
+        };
+    }, [state, showStatus, tr]);
+
 
     useEffect(() => {
         const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -174,8 +190,32 @@ export default function HairEditorPage({ code, hairId = '', name = '' }: HairEdi
                 <EditorButton icon="arrow_back" onClick={() => { window.location.href = '/hairsalon'; }} className="h-9">
                     {tr('backToSalon')}
                 </EditorButton>
-                <div className="flex flex-1 min-w-0 items-center">
-                    {dirty && <span className="h-2 w-2 rounded-full bg-foreground" title={tr('unsaved')} aria-label={tr('unsaved')} />}
+                <div className="flex flex-1 min-w-0 items-center gap-3">
+                    <div className="flex gap-1" role="group" aria-label="DragonMineZ">
+                        {(['2.x', '3.0'] as const).map((version) => (
+                            <PillTab
+                                key={version}
+                                active={(version === '3.0') === v3}
+                                onClick={() => {
+                                    if ((version === '3.0') !== v3) window.location.href = (v3 ? '/viewer' : '/preview/editor') + window.location.search;
+                                }}
+                                className="h-9 px-3"
+                            >
+                                {version}
+                            </PillTab>
+                        ))}
+                    </div>
+                    {v3 && (
+                        <div className="flex gap-1" role="group" aria-label={tr('raceMode')}>
+                            {SHAPES.map(({ shape, key }) => (
+                                <PillTab key={shape} active={state.shape === shape} onClick={() => state.setShape(shape)} ariaLabel={tr(`title${key}`)} className="h-9 px-3">
+                                    {tr(`mode${key}`)}
+                                </PillTab>
+                            ))}
+                        </div>
+                    )}
+                    <h1 className="truncate text-sm font-bold text-foreground">{tr(`title${SHAPES.find((entry) => entry.shape === state.shape)!.key}`)}</h1>
+                    {dirty && <span className="h-2 w-2 shrink-0 rounded-full bg-foreground" title={tr('unsaved')} aria-label={tr('unsaved')} />}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <IconButton icon="undo" label={`${tr('undo')} (Ctrl+Z)`} onClick={() => state.undo()} disabled={!state.canUndo()} tooltipPosition="bottom" />
@@ -183,9 +223,18 @@ export default function HairEditorPage({ code, hairId = '', name = '' }: HairEdi
                     <EditorButton icon="flip" onClick={() => state.setMirror(!state.mirror)} active={state.mirror} className="h-9">
                         {tr('mirror')}
                     </EditorButton>
-                    <EditorButton onClick={() => state.setHairBase(!state.hairBase)} active={state.hairBase} className="h-9">
-                        {tr('hairbase')}
-                    </EditorButton>
+                    {state.allowsHairBase() && (
+                        <EditorButton onClick={() => state.setHairBase(!state.hairBase)} active={state.hairBase} className="h-9">
+                            {tr('hairbase')}
+                        </EditorButton>
+                    )}
+                    {state.shape === 'hair' && (
+                        <span title={tr('formColorHint')}>
+                            <EditorButton icon="palette" onClick={() => state.setFormPreview(!state.formPreview)} active={state.formPreview} className="h-9">
+                                {tr('formColor')}
+                            </EditorButton>
+                        </span>
+                    )}
                     <EditorButton onClick={() => state.setBodyVisible(!state.bodyVisible)} active={state.bodyVisible} className="h-9">
                         {tr('body')}
                     </EditorButton>
@@ -208,7 +257,7 @@ export default function HairEditorPage({ code, hairId = '', name = '' }: HairEdi
                     className="order-1 lg:order-2 h-[60vh] lg:h-auto lg:flex-1"
                 />
                 <HairOutliner state={state} onCodeAction={onCodeAction} className="order-2 lg:order-1 lg:w-64 shrink-0" />
-                <HairInspector state={state} onLimit={onLimit} className="order-3 lg:w-80 shrink-0 max-h-[70vh] lg:max-h-none" />
+                <HairInspector state={state} onLimit={onLimit} v3={v3} className="order-3 lg:w-80 shrink-0 max-h-[70vh] lg:max-h-none" />
             </div>
 
             <Modal isOpen={dialog !== null} onClose={() => setDialog(null)}>

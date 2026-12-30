@@ -18,12 +18,12 @@ export function Button({
     ...props
 }: ButtonProps) {
 
-    const baseStyles = "inline-flex items-center justify-center font-bold tracking-tight rounded-full transition-all duration-200 outline-none focus:ring-2 focus:ring-gray-300 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+    const baseStyles = "inline-flex items-center justify-center font-semibold rounded-xl transition-[background-color,border-color,color,opacity,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
 
     const variants = {
-        primary: "bg-foreground text-background hover:opacity-90 hover:scale-105 active:scale-95 focus:ring-foreground shadow-glow",
-        secondary: "bg-surface-elevated text-foreground hover:bg-surface border border-glass hover:border-glass-strong focus:ring-glass",
-        danger: "bg-error/10 text-error hover:bg-error/20 border border-error/20 focus:ring-error/50",
+        primary: "bg-foreground text-background hover:opacity-90 active:scale-[0.98]",
+        secondary: "bg-surface-elevated text-foreground hover:bg-surface border border-glass hover:border-glass-strong",
+        danger: "bg-error/10 text-error hover:bg-error/20 border border-error/20",
         ghost: "bg-transparent text-muted hover:text-foreground hover:bg-glass",
         outline: "bg-transparent border border-glass text-foreground hover:bg-glass",
     };

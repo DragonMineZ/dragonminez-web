@@ -1,12 +1,12 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import {defineConfig} from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 // Clerk
 import node from "@astrojs/node";
 import react from "@astrojs/react";
 import clerk from "@clerk/astro";
-import { dark } from "@clerk/themes";
+import {dark} from "@clerk/themes";
 import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
@@ -24,6 +24,11 @@ export default defineConfig({
     react(),
     sitemap()
   ],
+  security: {
+    // Forum forms are POSTs: they must come from this site. Behind the TLS proxy, trust its X-Forwarded-* for these hosts so the check sees https.
+    checkOrigin: true,
+    allowedDomains: [{ hostname: 'dragonminez.com' }, { hostname: 'www.dragonminez.com' }],
+  },
   server: {
     allowedHosts: [
       'superthorough-stacey-psychiatric.ngrok-free.dev',
@@ -45,4 +50,6 @@ export default defineConfig({
   },
   adapter: node({ mode: "standalone" }),
   output: "server",
+  redirects: { '/vote': '/' },
+  devToolbar: { enabled: false },
 });

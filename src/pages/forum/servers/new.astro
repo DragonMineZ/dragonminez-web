@@ -1,0 +1,57 @@
+---
+import Layout from "@/layouts/ForumLayout.astro";
+import ServerForm from "@/components/forum/ServerForm.astro";
+import { prisma } from "@/lib/prisma.ts";
+import { getLang, t } from "@/lib/forum/i18n/index.ts";
+import { rateLimit, requireUser } from "@/lib/forum/guard.ts";
+import { serverSchema } from "@/lib/forum/schemas.ts";
+
+const lang = getLang(Astro.request);
+const user = requireUser(Astro);
+if (user instanceof Response) return user;
+
+let error = "";
+let values = { name: "", address: "", language: lang, languageOther: "", description: "", discordInvite: "" };
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const str = (k: string) => String(form.get(k) ?? "");
+  values = { name: str("name"), address: str("address"), language: str("language"), languageOther: str("languageOther"), description: str("description"), discordInvite: str("discordInvite") };
+  const parsed = serverSchema.safeParse(values);
+  if (!parsed.success) {
+    error = t(lang, `servers.err.${parsed.error.issues[0].path[0]}`);
+  } else {
+    const owned = await prisma.server.count({ where: { ownerId: user.id, status: { not: "rejected" } } });
+    const category = await prisma.forumCategory.findFirst({ where: { kind: "servers" } });
+    if (owned >= 3) error = t(lang, "servers.err.limit");
+    else if (!category) return new Response("Not found", { status: 404 });
+    else if (!rateLimit(`server:${user.id}`, 3, 24 * 60 * 60_000)) error = t(lang, "servers.err.rate");
+    else {
+      const d = parsed.data;
+      const thread = await prisma.thread.create({
+        data: {
+          categoryId: category.id,
+          authorId: user.id,
+          title: d.name,
+          posts: { create: { authorId: user.id, body: d.description } },
+          server: {
+            create: { ownerId: user.id, name: d.name, address: d.address, language: d.language, languageOther: d.languageOther, description: d.description, discordInvite: d.discordInvite },
+          },
+        },
+        include: { server: true },
+      });
+      return Astro.redirect(`/forum/servers/${thread.server!.id}`, 303);
+    }
+  }
+}
+---
+
+<Layout title={t(lang, "servers.new.title")} noindex>
+  <div class="container-base max-w-3xl space-y-4">
+    <nav class="text-sm text-muted flex gap-x-2">
+      <a href="/forum/servers" class="hover:text-foreground">{t(lang, "servers.title")}</a>
+    </nav>
+    <h1 class="text-2xl font-semibold">{t(lang, "servers.new.title")}</h1>
+    <p class="text-muted">{t(lang, "servers.new.note")}</p>
+    <ServerForm values={values} error={error} submit={t(lang, "servers.submit")} />
+  </div>
+</Layout>

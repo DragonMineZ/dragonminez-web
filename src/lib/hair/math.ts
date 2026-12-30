@@ -225,6 +225,29 @@ export class Quat {
         return this.mulXYZW(axisX * inverseLength * sin, axisY * inverseLength * sin, axisZ * inverseLength * sin, Math.cos(half));
     }
 
+    rotationTo(from: Vec3, to: Vec3): this {
+        const fromNorm = 1 / Math.sqrt(from.x * from.x + from.y * from.y + from.z * from.z);
+        const toNorm = 1 / Math.sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
+        const fx = from.x * fromNorm;
+        const fy = from.y * fromNorm;
+        const fz = from.z * fromNorm;
+        const tx = to.x * toNorm;
+        const ty = to.y * toNorm;
+        const tz = to.z * toNorm;
+        const dot = fx * tx + fy * ty + fz * tz;
+        if (dot < -1 + 1.0e-6) {
+            if (fy * fy + fx * fx === 0) return this.set(0, fz, -fy, 0);
+            return this.set(fy, -fx, 0, 0);
+        }
+        const sd2 = Math.sqrt((1 + dot) * 2);
+        const nx = (fy * tz - fz * ty) / sd2;
+        const ny = (fz * tx - fx * tz) / sd2;
+        const nz = (fx * ty - fy * tx) / sd2;
+        const nw = sd2 * 0.5;
+        const n2 = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw);
+        return this.set(nx * n2, ny * n2, nz * n2, nw * n2);
+    }
+
     conjugate(out: Quat = this): Quat {
         return out.set(-this.x, -this.y, -this.z, this.w);
     }

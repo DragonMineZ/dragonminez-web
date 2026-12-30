@@ -172,6 +172,7 @@ export class HairStrand {
     jointStyle: HairJointStyle = 'BLOCKS';
     color: string | null = null;
     tipColor: string | null = null;
+    keepColor = false;
     private readonly overrides = new Map<number, HairSegmentOverride>();
 
     constructor(id = 0) {
@@ -337,6 +338,7 @@ export class HairStrand {
         this.jointStyle = other.jointStyle;
         this.color = other.color;
         this.tipColor = other.tipColor;
+        this.keepColor = other.keepColor;
         this.overrides.clear();
         for (const [key, override] of other.overrides) this.overrides.set(key, override.copy());
     }
@@ -370,6 +372,7 @@ export class HairStrand {
         if (this.jointStyle !== 'BLOCKS') tag.putByte('js', JOINT_STYLES.indexOf(this.jointStyle));
         if (this.color !== null) tag.putString('c', this.color);
         if (this.tipColor !== null) tag.putString('tc', this.tipColor);
+        if (this.keepColor) tag.putByte('kc', 1);
 
         const list = new NbtList();
         for (const override of this.getOverrides()) {
@@ -405,6 +408,7 @@ export class HairStrand {
         this.jointStyle = jointStyleById(tag.getByte('js'));
         this.color = tag.contains('c') ? normalizeColor(tag.getString('c')) : null;
         this.tipColor = tag.contains('tc') ? normalizeColor(tag.getString('tc')) : null;
+        this.keepColor = tag.getByte('kc') !== 0;
         this.overrides.clear();
         if (tag.contains('so', TAG_LIST)) {
             const list = tag.getList('so', TAG_COMPOUND);

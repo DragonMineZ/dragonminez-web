@@ -1,0 +1,41 @@
+---
+// A member's name linked to their profile. Staff and early access wear their Discord role colors, like on Discord:
+// one color plain, two a gradient, three holographic (animated shimmer). Everyone else: the first community role's
+// color, else the inherited text color. Colors are hex validated by the Discord sync or roleSchema.
+import { chips, nameColor, type RoleChip } from "@/lib/forum/communityRoles.ts";
+
+type Props = {
+  user: { id: number; username: string; nameColors?: string[]; roles?: { role: RoleChip }[] };
+  class?: string;
+  tag?: "a" | "h1";
+};
+const { user, class: cls, tag = "a" } = Astro.props;
+const colors = user.nameColors ?? [];
+const plain = colors.length === 1 ? colors[0] : colors.length === 0 ? nameColor(chips(user.roles ?? [])) : undefined;
+const style =
+  colors.length > 1
+    ? `--name: linear-gradient(90deg, ${colors.join(", ")}, ${colors[0]}); --glow: ${colors[0]}`
+    : plain
+      ? `color: ${plain}`
+      : undefined;
+const Tag = tag;
+---
+
+<Tag
+  href={tag === "a" ? `/forum/u/${user.id}` : undefined}
+  class:list={[cls, colors.length > 1 && "name-fancy", colors.length > 2 && "name-holo"]}
+  style={style}
+>{user.username}</Tag>
+
+<style is:global>
+  .name-fancy {
+    background: var(--name) 0 0 / 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--glow) 45%, transparent));
+  }
+  .name-holo { animation: name-holo 4s linear infinite; }
+  @keyframes name-holo { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .name-holo { animation: none; } }
+</style>

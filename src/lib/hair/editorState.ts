@@ -1,14 +1,27 @@
-import { BASE_SLOT, FACES, FRONT, SLOTS, flatIndex, getBaseRotation, type HairFace, type HairStyleSlot } from './faces';
+import { BASE_SLOT, FACES, FRONT, SLOTS, flatIndex, getBaseRotation, mirrorFace, mirrorIndex, STRAND_COUNT, type HairFace, type HairStyleSlot } from './faces';
 import { CustomHair, emptyStyleSet, type HairStyleSet } from './customHair';
 import { HairStrand } from './strand';
 import { createDefaultStrand } from './legacy';
 import { DEFAULT_LIMITS, sanitize, type HairLimits } from './limits';
 import { fromCode, fromFullSetCode, isFullSetCode, toCode, toFullSetCode } from './codec';
-import { getPreset, presetExists } from './presets';
+import { defaultPreset, getPreset, presetExists, templates, type RaceShape } from './presets';
+import { generate, generateAll } from './generate';
 import { normalizeColor } from './colors';
 import type { NbtCompound } from './nbt';
 
 const MAX_HISTORY = 64;
+const HORN_STRANDS = 4;
+// ponytail: Saiyan form colors per slot, from 3.0 HairFormPreview over the saiyan race; null = the slot keeps the hair color
+const FORM_COLORS: Record<RaceShape, (string | null)[]> = {
+    hair: ['#D61F45', '#FFEDB3', '#9EFE53', '#BE3C48', null],
+    horns: [null, null, null, null, null],
+    antenna: [null, null, null, null, null],
+};
+
+export interface StrandKey {
+    face: HairFace;
+    index: number;
+}
 
 function colorlessTag(style: CustomHair): NbtCompound {
     const tag = style.save();
@@ -20,10 +33,28 @@ function snapshot(styles: HairStyleSet): CustomHair[] {
     return styles.map((style) => style.copy());
 }
 
+function keyOf(flat: number): StrandKey {
+    let face = FACES[0];
+    for (const candidate of FACES) if (flat >= flatIndex(candidate, 0)) face = candidate;
+    return { face, index: flat - flatIndex(face, 0) };
+}
+
+function mirrorKey(key: StrandKey): StrandKey {
+    return { face: mirrorFace(key.face), index: mirrorIndex(key.face, key.index) };
+}
+
+function hasOwnColorOtherThan(strand: HairStrand, global: string): boolean {
+    const differs = (color: string | null) => color !== null && color !== global;
+    if (differs(strand.color) || differs(strand.tipColor)) return true;
+    return strand.getOverrides().some((override) => override.index < strand.segments && differs(override.color));
+}
+
 export interface EditorLoadResult {
     loaded: boolean;
     fullSet: boolean;
 }
+
+export type CheckState = 'checked' | 'unchecked' | 'mixed';
 
 export class HairEditorState {
     readonly styles: HairStyleSet = emptyStyleSet();
@@ -33,23 +64,26 @@ export class HairEditorState {
 
     slot: HairStyleSlot = BASE_SLOT;
     face: HairFace = FRONT;
-    selectedFace: HairFace | null = null;
-    selectedIndex = -1;
-    selectedSegment = -1;
+    shape: RaceShape = 'hair';
     mirror = false;
     hairBase = true;
     bodyVisible = true;
+    formPreview = false;
     presetId = 0;
     selectionStartMs = 0;
     version = 0;
     hiddenVersion = 0;
+    onLimit: (() => void) | null = null;
 
+    private selection: number[] = [];
+    private primary = -1;
+    private segment = -1;
     private initialTags: NbtCompound[] = [];
     private initialGlobalColor = '#000000';
     private undoStack: CustomHair[][] = [];
     private redoStack: CustomHair[][] = [];
     private gestureActive = false;
-    private strandClipboard: HairStrand | null = null;
+    private clipboard: { key: StrandKey; strand: HairStrand }[] = [];
     private forceDirty = false;
     private readonly listeners = new Set<() => void>();
 
@@ -71,6 +105,10 @@ export class HairEditorState {
         for (const listener of this.listeners) listener();
     }
 
+    private limitHit(): void {
+        this.onLimit?.();
+    }
+
     loadCode(code: string): EditorLoadResult {
         const trimmed = code.trim();
         if (!trimmed) return { loaded: false, fullSet: false };
@@ -90,11 +128,7 @@ export class HairEditorState {
             this.styles.forEach((style) => style.setGlobalColor(color));
         }
         this.presetId = 0;
-        this.clearSelection();
-        this.undoStack = [];
-        this.redoStack = [];
-        this.resetBaseline();
-        this.notify();
+        this.resetHistory();
         return { loaded: true, fullSet: isFullSetCode(trimmed) };
     }
 
@@ -102,6 +136,10 @@ export class HairEditorState {
         if (!presetExists(presetId)) return;
         SLOTS.forEach((slot) => this.styles[slot.index].copyFrom(getPreset(presetId, slot)));
         this.presetId = presetId;
+        this.resetHistory();
+    }
+
+    private resetHistory(): void {
         this.clearSelection();
         this.undoStack = [];
         this.redoStack = [];
@@ -137,6 +175,23 @@ export class HairEditorState {
         this.notify();
     }
 
+    formColor(): string | null {
+        return this.formPreview ? FORM_COLORS[this.shape][this.slot.index] : null;
+    }
+
+    hasFormColor(): boolean {
+        return FORM_COLORS[this.shape][this.slot.index] !== null;
+    }
+
+    setFormPreview(value: boolean): void {
+        this.formPreview = value;
+        this.notify();
+    }
+
+    previewColor(): string {
+        return this.formColor() ?? this.globalColor();
+    }
+
     isDirty(): boolean {
         if (this.forceDirty || this.globalColor() !== this.initialGlobalColor) return true;
         return this.styles.some((style, index) => !colorlessTag(style).equals(this.initialTags[index]));
@@ -161,8 +216,8 @@ export class HairEditorState {
         keepJointStyles(this.style(), previous);
         this.style().setGlobalColor(color);
         this.presetId = 0;
-        this.clampSegmentSelection();
-        this.notify();
+        this.trimImported([this.style()]);
+        this.afterStyleChange();
         return true;
     }
 
@@ -178,9 +233,67 @@ export class HairEditorState {
             keepJointStyles(target, previous);
         });
         this.presetId = 0;
+        this.trimImported(this.styles);
+        this.afterStyleChange();
+        return true;
+    }
+
+    private trimImported(styles: CustomHair[]): void {
+        const max = this.maxStrands();
+        if (max <= 0) return;
+        let removed = 0;
+        for (const style of styles) {
+            let kept = 0;
+            for (const face of FACES) {
+                style.getStrands(face).forEach((strand, index) => {
+                    if (!strand.isVisible()) return;
+                    if (kept++ < max) return;
+                    strand.copyFrom(createDefaultStrand(face, index));
+                    removed++;
+                });
+            }
+        }
+        if (removed > 0) this.limitHit();
+    }
+
+    private afterStyleChange(): void {
+        this.enforceStrandLimit();
         this.clampSegmentSelection();
         this.notify();
-        return true;
+    }
+
+    maxStrands(): number {
+        return this.shape === 'horns' ? HORN_STRANDS : 0;
+    }
+
+    private allowsStrands(count: number): boolean {
+        const max = this.maxStrands();
+        return max <= 0 || count <= max;
+    }
+
+    private enforceStrandLimit(): void {
+        if (this.styles.every((style) => this.allowsStrands(style.getVisibleStrandCount()))) return;
+        const previous = this.undoStack.pop();
+        if (previous) previous.forEach((style, index) => this.styles[index].copyFrom(style));
+        this.limitHit();
+    }
+
+    allowsHairBase(): boolean {
+        return this.shape === 'hair';
+    }
+
+    showsHairBase(): boolean {
+        return this.hairBase && this.allowsHairBase();
+    }
+
+    setShape(shape: RaceShape): void {
+        if (shape === this.shape) return;
+        const pristine = !this.isDirty();
+        this.shape = shape;
+        if (this.formPreview && !FORM_COLORS[shape].some((color) => color !== null)) this.formPreview = false;
+        this.clearSelection();
+        this.applyPreset(defaultPreset(shape));
+        if (pristine) this.markSaved();
     }
 
     setSlot(slot: HairStyleSlot): void {
@@ -196,35 +309,136 @@ export class HairEditorState {
         this.notify();
     }
 
+    get selectedFace(): HairFace | null {
+        return this.primary < 0 ? null : keyOf(this.primary).face;
+    }
+
+    get selectedIndex(): number {
+        return this.primary < 0 ? -1 : keyOf(this.primary).index;
+    }
+
+    get selectedSegment(): number {
+        return this.segment;
+    }
+
     select(face: HairFace | null, index: number): void {
-        this.selectedFace = face;
-        this.selectedIndex = face ? index : -1;
-        this.selectedSegment = -1;
-        if (face) this.face = face;
+        if (!face) {
+            this.clearSelection();
+            return;
+        }
+        const flat = flatIndex(face, index);
+        this.selection = [flat];
+        this.primary = flat;
+        this.segment = -1;
+        this.face = face;
         this.restartPulse();
         this.notify();
     }
 
+    toggleSelection(face: HairFace, index: number): void {
+        const flat = flatIndex(face, index);
+        if (this.selection.includes(flat)) {
+            this.selection = this.selection.filter((other) => other !== flat);
+            if (this.primary === flat) {
+                this.primary = this.selection.length ? this.selection[this.selection.length - 1] : -1;
+                this.segment = -1;
+            }
+        } else {
+            this.selection = [...this.selection, flat];
+            this.primary = flat;
+            this.segment = -1;
+        }
+        if (this.selectedFace) this.face = this.selectedFace;
+        this.restartPulse();
+        this.notify();
+    }
+
+    addToSelection(keys: StrandKey[]): number {
+        let added = 0;
+        for (const key of keys) {
+            const flat = flatIndex(key.face, key.index);
+            if (this.selection.includes(flat)) continue;
+            this.selection = [...this.selection, flat];
+            added++;
+            if (this.primary < 0) {
+                this.primary = flat;
+                this.segment = -1;
+            }
+        }
+        if (added > 0 && this.selectedFace) this.face = this.selectedFace;
+        this.restartPulse();
+        this.notify();
+        return added;
+    }
+
+    makePrimary(face: HairFace, index: number): void {
+        const flat = flatIndex(face, index);
+        if (!this.selection.includes(flat)) return;
+        if (this.primary !== flat) {
+            this.primary = flat;
+            this.segment = -1;
+        }
+        this.face = face;
+    }
+
     selectSegment(segment: number): void {
-        this.selectedSegment = segment;
+        this.segment = this.primary < 0 ? -1 : Math.max(-1, segment);
         this.clampSegmentSelection();
         this.restartPulse();
         this.notify();
     }
 
     clearSelection(): void {
-        this.selectedFace = null;
-        this.selectedIndex = -1;
-        this.selectedSegment = -1;
+        this.selection = [];
+        this.primary = -1;
+        this.segment = -1;
         this.notify();
     }
 
     hasSelection(): boolean {
-        return this.selectedFace !== null && this.selectedIndex >= 0;
+        return this.selection.length > 0;
+    }
+
+    selectionSize(): number {
+        return this.selection.length;
+    }
+
+    isMultiSelection(): boolean {
+        return this.selection.length > 1;
+    }
+
+    isSelected(face: HairFace, index: number): boolean {
+        return this.selection.includes(flatIndex(face, index));
+    }
+
+    selectedKeys(): StrandKey[] {
+        return this.selection.map(keyOf);
+    }
+
+    selectionMask(out: Float32Array): Float32Array {
+        out.fill(0);
+        for (const flat of this.selection) if (flat < STRAND_COUNT) out[flat] = 1;
+        return out;
     }
 
     selectedStrand(): HairStrand | null {
-        return this.selectedFace ? this.style().getStrand(this.selectedFace, this.selectedIndex) : null;
+        const face = this.selectedFace;
+        return face ? this.style().getStrand(face, this.selectedIndex) : null;
+    }
+
+    editableStrands(): HairStrand[] {
+        const primary = this.selectedStrand();
+        const strands = this.selectedKeys()
+            .map((key) => this.style().getStrand(key.face, key.index))
+            .filter((strand): strand is HairStrand => !!strand && strand.isVisible() && strand !== primary);
+        return primary && primary.isVisible() ? [primary, ...strands] : strands;
+    }
+
+    hasEmptySelected(): boolean {
+        return this.selectedKeys().some((key) => {
+            const strand = this.style().getStrand(key.face, key.index);
+            return !!strand && !strand.isVisible();
+        });
     }
 
     isHidden(face: HairFace, index: number): boolean {
@@ -242,10 +456,26 @@ export class HairEditorState {
         this.notify();
     }
 
-    toggleLocked(face: HairFace, index: number): void {
-        const flat = flatIndex(face, index);
-        if (!this.locked.delete(flat)) this.locked.add(flat);
+    setHiddenSelected(value: boolean): void {
+        for (const flat of this.selection) {
+            if (value) this.hidden.add(flat);
+            else this.hidden.delete(flat);
+        }
+        this.hiddenVersion++;
         this.notify();
+    }
+
+    setLockedSelected(value: boolean): void {
+        for (const flat of this.selection) {
+            if (value) this.locked.add(flat);
+            else this.locked.delete(flat);
+        }
+        this.notify();
+    }
+
+    selectionState(set: Set<number>): CheckState {
+        const inSet = this.selection.filter((flat) => set.has(flat)).length;
+        return inSet === 0 ? 'unchecked' : inSet === this.selection.length ? 'checked' : 'mixed';
     }
 
     setMirror(value: boolean): void {
@@ -276,8 +506,7 @@ export class HairEditorState {
         });
         this.presetId = presetId;
         this.forceDirty = true;
-        this.clampSegmentSelection();
-        this.notify();
+        this.afterStyleChange();
         return true;
     }
 
@@ -324,47 +553,90 @@ export class HairEditorState {
         if (!next) return false;
         this.undoStack.push(snapshot(this.styles));
         next.forEach((style, index) => this.styles[index].copyFrom(style));
-        this.clampSegmentSelection();
-        this.notify();
+        this.afterStyleChange();
         return true;
     }
 
     modifySelected(action: (strand: HairStrand) => void): void {
-        const strand = this.selectedStrand();
-        if (!strand) return;
-        action(strand);
-        this.propagateMirror();
+        this.modify(this.selectedKeys(), action, false);
+    }
+
+    modifyEditable(action: (strand: HairStrand) => void): void {
+        this.modify(this.selectedKeys(), action, true);
+    }
+
+    modify(keys: StrandKey[], action: (strand: HairStrand) => void, visibleOnly: boolean): void {
+        const touched: { key: StrandKey; wasVisible: boolean }[] = [];
+        for (const key of keys) {
+            const strand = this.style().getStrand(key.face, key.index);
+            if (!strand || (visibleOnly && !strand.isVisible())) continue;
+            touched.push({ key, wasVisible: strand.isVisible() });
+            const mirrored = this.mirrorTarget(key);
+            if (mirrored) touched.push({ key: mirrorKey(key), wasVisible: mirrored.isVisible() });
+            action(strand);
+            this.propagateMirror(key);
+        }
+        if (!this.allowsStrands(this.style().getVisibleStrandCount())) {
+            for (const entry of touched) {
+                if (!entry.wasVisible) this.style().getStrand(entry.key.face, entry.key.index)?.copyFrom(createDefaultStrand(entry.key.face, entry.key.index));
+            }
+            this.limitHit();
+        }
         this.clampSegmentSelection();
         this.style().markChanged();
         this.notify();
     }
 
-    propagateMirror(): void {
-        if (!this.mirror || !this.selectedFace) return;
-        const source = this.selectedStrand();
-        const target = this.style().getMirrorStrand(this.selectedFace, this.selectedIndex);
-        if (!source || !target) return;
+    private mirrorTarget(key: StrandKey): HairStrand | null {
+        if (!this.mirror) return null;
+        const mirrored = mirrorKey(key);
+        if (mirrored.face === key.face && mirrored.index === key.index) return null;
+        if (this.isSelected(mirrored.face, mirrored.index)) return null;
+        return this.style().getStrand(mirrored.face, mirrored.index);
+    }
+
+    propagateMirror(key: StrandKey): void {
+        const target = this.mirrorTarget(key);
+        const source = this.style().getStrand(key.face, key.index);
+        if (!target || !source) return;
         target.copyFrom(source);
         target.mirror();
     }
 
+    propagateMirrorOfSelection(): void {
+        for (const key of this.selectedKeys()) this.propagateMirror(key);
+    }
+
     copyStrand(): void {
-        const strand = this.selectedStrand();
-        if (strand) {
-            this.strandClipboard = strand.copy();
-            this.notify();
-        }
+        const entries = this.selectedKeys()
+            .map((key) => ({ key, strand: this.style().getStrand(key.face, key.index) }))
+            .filter((entry): entry is { key: StrandKey; strand: HairStrand } => !!entry.strand && entry.strand.isVisible())
+            .map((entry) => ({ key: entry.key, strand: entry.strand.copy() }));
+        if (entries.length === 0) return;
+        this.clipboard = entries;
+        this.notify();
     }
 
     hasStrandClipboard(): boolean {
-        return this.strandClipboard !== null;
+        return this.clipboard.length > 0;
+    }
+
+    canPaste(): boolean {
+        return this.clipboard.length > 0 && (this.clipboard.length > 1 || this.hasSelection());
     }
 
     pasteStrand(): void {
-        const clipboard = this.strandClipboard;
-        if (!clipboard || !this.hasSelection()) return;
+        if (!this.canPaste()) return;
         this.recordStep();
-        this.modifySelected((strand) => strand.copyFrom(clipboard));
+        if (this.clipboard.length === 1) {
+            const source = this.clipboard[0].strand;
+            this.modifySelected((strand) => strand.copyFrom(source));
+            return;
+        }
+        this.selection = this.clipboard.map((entry) => flatIndex(entry.key.face, entry.key.index));
+        this.primary = this.selection[0];
+        this.segment = -1;
+        for (const entry of this.clipboard) this.modify([entry.key], (strand) => strand.copyFrom(entry.strand), false);
     }
 
     addStrandToSelectedSlot(): void {
@@ -374,68 +646,111 @@ export class HairEditorState {
     }
 
     clearSelectedStrand(): void {
-        const face = this.selectedFace;
-        if (!face) return;
+        if (!this.hasSelection()) return;
         this.recordStep();
-        const index = this.selectedIndex;
-        this.modifySelected((strand) => strand.copyFrom(createDefaultStrand(face, index)));
-        this.selectedSegment = -1;
-        this.notify();
+        for (const key of this.selectedKeys()) this.modify([key], (strand) => strand.copyFrom(createDefaultStrand(key.face, key.index)), false);
+        this.selectSegment(-1);
     }
 
     copyStrandToOtherStyles(): void {
-        const strand = this.selectedStrand();
-        const face = this.selectedFace;
-        if (!strand || !face) return;
+        const keys = this.selectedKeys();
+        if (keys.length === 0) return;
         this.recordStep();
         for (const other of SLOTS) {
             if (other === this.slot) continue;
-            const style = this.styles[other.index];
-            style.setStrand(face, this.selectedIndex, strand);
-            if (this.mirror) {
-                const target = style.getMirrorStrand(face, this.selectedIndex);
-                if (target) {
-                    target.copyFrom(strand);
-                    target.mirror();
+            const target = this.styles[other.index];
+            for (const key of keys) {
+                const strand = this.style().getStrand(key.face, key.index);
+                if (!strand) continue;
+                target.setStrand(key.face, key.index, strand);
+                const mirrored = mirrorKey(key);
+                if (this.mirror && !this.isSelected(mirrored.face, mirrored.index)) {
+                    const mirrorStrand = target.getStrand(mirrored.face, mirrored.index);
+                    if (mirrorStrand && (mirrored.face !== key.face || mirrored.index !== key.index)) {
+                        mirrorStrand.copyFrom(strand);
+                        mirrorStrand.mirror();
+                    }
                 }
             }
         }
-        this.notify();
+        this.afterStyleChange();
+    }
+
+    canKeepColor(): boolean {
+        const global = this.globalColor();
+        return this.editableStrands().some((strand) => hasOwnColorOtherThan(strand, global));
+    }
+
+    keepColorState(): CheckState {
+        const strands = this.editableStrands();
+        const kept = strands.filter((strand) => strand.keepColor).length;
+        return kept === 0 ? 'unchecked' : kept === strands.length ? 'checked' : 'mixed';
+    }
+
+    setKeepColor(keep: boolean): void {
+        const global = this.globalColor();
+        this.recordStep();
+        this.modifyEditable((strand) => {
+            if (!keep || hasOwnColorOtherThan(strand, global)) strand.keepColor = keep;
+        });
     }
 
     copyStyleFrom(source: HairStyleSlot): void {
         if (source === this.slot) return;
         this.recordStep();
         this.style().copyFrom(this.styles[source.index]);
-        this.clampSegmentSelection();
-        this.notify();
+        this.afterStyleChange();
     }
 
     clearStyle(): void {
         this.recordStep();
         this.style().clear();
-        this.selectedSegment = -1;
-        this.notify();
+        this.style().keepEmpty = true;
+        this.style().markChanged();
+        this.selectSegment(-1);
+    }
+
+    canGenerateFromBase(): boolean {
+        return !this.styles[BASE_SLOT.index].isEmpty();
+    }
+
+    generateFromBase(target: HairStyleSlot | null): boolean {
+        const base = this.styles[BASE_SLOT.index];
+        if (base.isEmpty() || target === BASE_SLOT) return false;
+        this.recordStep();
+        const color = this.globalColor();
+        const generated = target ? new Map([[target, generate(base, target, this.limits, templates())]]) : generateAll(base, this.limits, templates());
+        for (const [slot, hair] of generated) {
+            const style = this.styles[slot.index];
+            const previous = style.copy();
+            style.copyFrom(hair);
+            keepJointStyles(style, previous);
+            style.setGlobalColor(color);
+        }
+        this.slot = target ?? SLOTS[1];
+        this.afterStyleChange();
+        return true;
     }
 
     resetSelectedSegment(): void {
-        const segment = this.selectedSegment;
+        const segment = this.segment;
         if (segment < 0) return;
         this.recordStep();
-        this.modifySelected((strand) => strand.removeOverride(segment));
+        this.modifyEditable((strand) => strand.removeOverride(segment));
     }
 
     baseRotation(axis: number): number {
-        return this.selectedFace ? getBaseRotation(this.selectedFace)[axis] : 0;
+        const face = this.selectedFace;
+        return face ? getBaseRotation(face)[axis] : 0;
     }
 
     clampSegmentSelection(): void {
         const strand = this.selectedStrand();
         if (!strand || !strand.isVisible()) {
-            this.selectedSegment = -1;
+            this.segment = -1;
             return;
         }
-        if (this.selectedSegment >= strand.segments) this.selectedSegment = strand.segments - 1;
+        if (this.segment >= strand.segments) this.segment = strand.segments - 1;
     }
 
     restartPulse(): void {
@@ -444,10 +759,6 @@ export class HairEditorState {
 
     nonEmptySlots(): boolean[] {
         return this.styles.map((style) => !style.isEmpty());
-    }
-
-    faceList(): readonly HairFace[] {
-        return FACES;
     }
 }
 

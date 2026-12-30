@@ -6,14 +6,16 @@ import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
 import Tooltip from "./ui/Tooltip";
 
 const currentYear = new Date().getFullYear();
+// The background is replaceable so the footer can sit over the Lookout night scene.
+const { class: background = "bg-[#1c1b22] border-t border-white/5" } = Astro.props;
 ---
 
-<footer class="w-full bg-[#1c1b22] text-white py-16 px-6 md:px-8 border-t border-white/5">
+<footer class:list={["w-full text-white py-16 px-6 md:px-8", background]}>
   <div class="max-w-4xl mx-auto flex flex-col items-center text-center gap-4">
     
     <!-- ── Marca -->
     <div class="mb-2">
-      <a href="/" class="block transform transition-transform hover:scale-105 active:scale-95">
+      <a href="/" class="block">
         <Image 
           src={logo} 
           alt="DragonMineZ Logo" 
@@ -24,8 +26,8 @@ const currentYear = new Date().getFullYear();
 
     <!-- ── Información -->
     <div class="flex flex-col gap-2">
-      <p class="text-base font-medium tracking-wide">
-        © {currentYear} DragonMineZ | <a href="/fairuse" class="font-bold underline-offset-4 hover:underline focus-visible:underline">Fair Use</a>
+      <p class="text-base font-medium">
+        © {currentYear} <span data-i18n="footer.rights">DragonMineZ | <a href="/fairuse" class="font-bold underline-offset-4 hover:underline focus-visible:underline">Fair Use</a></span>
       </p>
       <p class="text-sm text-white/70 max-w-xl leading-relaxed" data-i18n="footer.description">
         DragonMineZ es un proyecto hecho por fans para la comunidad de Minecraft y Dragon Ball Z.
@@ -41,7 +43,7 @@ const currentYear = new Date().getFullYear();
           href="https://discord.com/servers/dragonmine-z-1216429657273012415" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl flex items-center justify-center text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl flex items-center justify-center text-white hover:text-white/80 transition-colors"
           aria-label="Discord"
         >
           <i class="fa-brands fa-discord"></i>
@@ -52,7 +54,7 @@ const currentYear = new Date().getFullYear();
           href="https://github.com/DragonMineZ/dragonminez" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl text-white hover:text-white/80 transition-colors"
           aria-label="GitHub"
         >
           <i class="fa-brands fa-github"></i>
@@ -63,7 +65,7 @@ const currentYear = new Date().getFullYear();
           href="https://x.com/DragonMineZ" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl text-white hover:text-white/80 transition-colors"
           aria-label="X (Twitter)"
         >
           <i class="fa-brands fa-x-twitter"></i>
@@ -74,7 +76,7 @@ const currentYear = new Date().getFullYear();
           href="https://www.youtube.com/@DragonMine-Z" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl text-white hover:text-white/80 transition-colors"
           aria-label="YouTube"
         >
           <i class="fa-brands fa-youtube"></i>
@@ -85,7 +87,7 @@ const currentYear = new Date().getFullYear();
           href="https://www.tiktok.com/@dragonminez" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl text-white hover:text-white/80 transition-colors"
           aria-label="TikTok"
         >
           <i class="fa-brands fa-tiktok"></i>
@@ -96,7 +98,7 @@ const currentYear = new Date().getFullYear();
           href="https://www.curseforge.com/minecraft/mc-mods/dragonminez" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl flex items-center justify-center text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl flex items-center justify-center text-white hover:text-white/80 transition-colors"
           aria-label="CurseForge"
         >
           <span class="flex items-center justify-center" set:html={curseforgeIcon} />
@@ -107,7 +109,7 @@ const currentYear = new Date().getFullYear();
           href="https://modrinth.com/mod/dragonminez" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-xl sm:text-2xl flex items-center justify-center text-white hover:text-white/80 hover:-translate-y-1 transition-all duration-300"
+          class="text-xl sm:text-2xl flex items-center justify-center text-white hover:text-white/80 transition-colors"
           aria-label="Modrinth"
         >
           <span class="flex items-center justify-center" set:html={modrinthIcon} />

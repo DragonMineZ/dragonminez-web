@@ -18,6 +18,7 @@ export class CustomHair {
     private readonly strandsByFace: HairStrand[][];
     globalColor = '#000000';
     name = 'Custom';
+    keepEmpty = false;
     revision = nextRevision();
 
     constructor() {
@@ -69,6 +70,10 @@ export class CustomHair {
         return this.getVisibleStrandCount() === 0;
     }
 
+    isKeptEmpty(): boolean {
+        return this.keepEmpty && this.isEmpty();
+    }
+
     setGlobalColor(color: string | null): void {
         this.globalColor = normalizeColor(color) ?? '#000000';
     }
@@ -92,6 +97,7 @@ export class CustomHair {
     copyFrom(other: CustomHair): void {
         this.name = other.name;
         this.globalColor = other.globalColor;
+        this.keepEmpty = other.keepEmpty;
         FACES.forEach((face) => {
             const source = other.strandsByFace[face.ordinal];
             const target = this.strandsByFace[face.ordinal];
@@ -111,6 +117,7 @@ export class CustomHair {
         tag.putInt('v', HAIR_VERSION);
         if (this.name) tag.putString('n', this.name);
         tag.putString('gc', this.globalColor);
+        if (this.isKeptEmpty()) tag.putByte('e', 1);
         for (const face of FACES) {
             const list = new NbtList();
             for (const strand of this.strandsByFace[face.ordinal]) {
@@ -125,6 +132,7 @@ export class CustomHair {
         const version = tag.contains('v') ? tag.getInt('v') : (tag.contains('Version') ? tag.getInt('Version') : 1);
         this.name = tag.contains('n') ? tag.getString('n') : (tag.contains('Name') ? tag.getString('Name') : 'Custom');
         this.setGlobalColor(tag.contains('gc') ? tag.getString('gc') : tag.getString('GlobalColor'));
+        this.keepEmpty = tag.getByte('e') !== 0;
 
         for (const face of FACES) {
             const strands = this.strandsByFace[face.ordinal];

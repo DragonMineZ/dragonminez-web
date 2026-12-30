@@ -32,7 +32,7 @@ export default function InfoDialog({
                 <img
                     src={titleImage.src}
                     alt="DragonMine 2 Logo"
-                    className="w-[200px] md:w-[260px] h-auto mb-8 drop-shadow-glow-orange animate-pulse-subtle"
+                    className="w-[200px] md:w-[260px] h-auto mb-8"
                 />
 
                 <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4 tracking-tight">

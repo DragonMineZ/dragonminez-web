@@ -34,6 +34,12 @@ export interface Translations {
       latest: string;
       caption: string;
     };
+    update: {
+      tag: string;
+      title: string;
+      description: string;
+      cta: string;
+    };
     aurora: {
       tag: string;
       title: string;
@@ -50,6 +56,7 @@ export interface Translations {
     video: {
       title: string;
       description: string;
+      cta: string;
     };
     gallery: {
       title: string;

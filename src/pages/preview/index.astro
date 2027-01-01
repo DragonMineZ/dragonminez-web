@@ -6,10 +6,9 @@ import Layout from "../../layouts/Layout.astro";
 import Footer from "../../components/Footer.astro";
 import Loader from "../../components/Loader.astro";
 import { Image } from "astro:assets";
-import endofzLogo from "../../assets/updates/endofz/dmz-endofz-logo.png";
+import updateLogo from "../../assets/updates/grandtouring/dmz-grandtouring-logo.png";
 import ContactForm from "../../components/ContactForm.astro";
 import { credits, holo, links, patreon } from "../../lib/landing";
-import PatchNotesModal from "../../components/features/updates/PatchNotesModal";
 import { getSupporters } from "../../lib/patreon";
 
 // Blender render of the descent (Downloads/DMZ Roadmap Renders/lookout: scene.py, then to_web.py),
@@ -51,12 +50,11 @@ const supporters = await getSupporters();
             <p class="text-sm text-white/90"><span class="font-silkscreen text-base text-white">1.3M</span> downloads</p>
           </div>
         </div>
-        <!-- Opens the End of Z patch notes (moves to the forum announcement once the forum is public). -->
-        <button type="button" onclick="dispatchEvent(new Event('dmz:patch-notes'))" class="hero-badge hidden lg:flex absolute top-28 right-8 xl:right-12 flex-col items-center gap-1 cursor-pointer">
+        <!-- Opens the wiki changelog (moves to the forum announcement once the forum is public). -->
+        <a href="/wiki/Special:MyLanguage/Changelog" class="hero-badge hidden lg:flex absolute top-28 right-8 xl:right-12 flex-col items-center gap-1">
           <span class="text-sm font-medium text-white [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]" data-i18n="home.hero.latest">Última Actualización</span>
-          <Image src={endofzLogo} alt="End of Z Update" class="h-11 xl:h-12 w-auto object-contain" />
-        </button>
-        <PatchNotesModal client:idle trigger={false} />
+          <Image src={updateLogo} alt="Grand Touring Update" class="h-11 xl:h-12 w-auto object-contain" />
+        </a>
       </section>
 
       <!-- 2. Over the edge: the tower appears -->

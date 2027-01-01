@@ -3,14 +3,17 @@ import Layout from "../layouts/Layout.astro";
 import { Image } from "astro:assets";
 import heroImage from "../assets/dmz-hero.png";
 import characters from "../assets/dmz-characters.png";
-import endofzImage from "../assets/updates/endofz/dmz-endofz.png";
-import endofzLogo from "../assets/updates/endofz/dmz-endofz-logo.png";
-import PatchNotesModal from "../components/features/updates/PatchNotesModal";
+import updateImage from "../assets/updates/grandtouring/dmz-grandtouring.jpg";
+import updateLogo from "../assets/updates/grandtouring/dmz-grandtouring-logo.png";
 import ImageCarousel from "../components/ImageCarousel.astro";
 import { Button } from "../components/ui/Button";
 import { DownloadDropdown } from "../components/ui/DownloadDropdown";
 import curseforgeIcon from "../assets/icons/social/curseforge.svg?raw";
 import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
+import { getVideos } from "../lib/youtube";
+
+const videos = await getVideos();
+const videoDate = (ms: number) => new Date(ms).toLocaleDateString("es", { dateStyle: "long", timeZone: "UTC" });
 ---
 
 <Layout hero>
@@ -57,7 +60,7 @@ import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
       </div>
     </section>
 
-    <!-- ── Aurora Update -->
+    <!-- ── Latest Update -->
     <section class="py-24 md:py-32 bg-section">
 
       <div class="container-base">
@@ -65,30 +68,35 @@ import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
           <div class="flex-1 space-y-8">
             <div class="space-y-6">
               <div class="space-y-3 animate-slide-in-soft">
-                <span class="text-foreground/60 font-bold tracking-widest uppercase text-xs" data-i18n="home.endofz.tag">Última Versión</span>
+                <span class="text-foreground/60 font-bold tracking-widest uppercase text-xs" data-i18n="home.update.tag">Última Versión</span>
                 <h2 class="relative inline-block leading-none">
-                  <span class="sr-only" data-i18n="home.endofz.title">END OF Z UPDATE</span>
+                  <span class="sr-only" data-i18n="home.update.title">GRAND TOURING UPDATE</span>
                   <Image 
-                    src={endofzLogo} 
-                    alt="End of Z Update Logo" 
-                    class="h-24 md:h-32 w-auto object-contain drop-shadow-hero transition-transform duration-500 hover:scale-[1.02] origin-left -ml-3 md:-ml-4"
+                    src={updateLogo} 
+                    alt="Grand Touring Update Logo" 
+                    class="mt-3 w-full max-w-md h-auto object-contain drop-shadow-hero transition-transform duration-500 hover:scale-[1.02] origin-left"
                   />
                 </h2>
               </div>
             </div>
-            <p class="text-xl text-foreground/70 leading-relaxed max-w-xl" data-i18n="home.endofz.description">
-              La batalla definitiva ha comenzado. Disfruta de un sistema de combate cuerpo a cuerpo renovado, una campaña de misiones completa por la saga Z, choques de Ki en tiempo real y clases RPG con pasivas únicas.
+            <p class="text-xl text-foreground/70 leading-relaxed max-w-xl" data-i18n="home.update.description">
+              Llegan las sagas Clásica, GT y Daima, el Reino Demoníaco, los jefes de mundo, los torneos y la raza Glind.
             </p>
             <div class="flex items-center gap-6">
-              <PatchNotesModal client:load />
+              <a href="/wiki/Special:MyLanguage/Changelog">
+                <Button variant="primary" size="lg" className="gap-3">
+                  <span class="material-symbols-rounded text-xl">article</span>
+                  <span data-i18n="home.update.cta">Ver Notas del Parche</span>
+                </Button>
+              </a>
             </div>
           </div>
           
           <div class="flex-1 w-full">
-            <div class="relative group cursor-pointer overflow-hidden rounded-[2.5rem] border border-glass shadow-card-hover transition-all duration-500 hover:scale-[1.01] hover:border-glass-strong active:scale-100">
+            <div class="relative group overflow-hidden rounded-[2.5rem] border border-glass shadow-card-hover transition-all duration-500 hover:scale-[1.01] hover:border-glass-strong active:scale-100">
               <Image 
-                src={endofzImage} 
-                alt="End of Z Update Preview" 
+                src={updateImage} 
+                alt="Grand Touring Update Preview" 
                 class="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
@@ -143,33 +151,67 @@ import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
 
     <div class="section-divider"></div>
 
-    <!-- ── Video -->
+    <!-- ── Videos -->
     <section class="py-24 md:py-32 bg-section">
 
       <div class="container-base flex flex-col items-center gap-16">
         <div class="flex flex-col gap-4 text-center">
           <h3 class="text-3xl md:text-5xl font-black text-foreground italic tracking-tight uppercase" data-i18n="home.video.title">
-            Acción en Estado Puro
+            Últimos Videos
           </h3>
           <p class="text-foreground/60 max-w-xl mx-auto leading-relaxed text-lg" data-i18n="home.video.description">
-            Echa un vistazo a la fluidez del combate y los efectos visuales que hacen de DragonMineZ una experiencia inigualable.
+            Lo más reciente de nuestro canal de YouTube.
           </p>
         </div>
-        
-        <div class="relative w-full aspect-video rounded-[3rem] overflow-hidden border border-foreground/20 shadow-hero bg-black/20 group dark:border-glass">
-          <div class="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
-            <iframe 
-              class="absolute inset-0 w-full h-full"
-              src="https://www.youtube.com/embed/0IBVdM9WE9Q" 
-              title="DragonMineZ - End of Z Update Trailer" 
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              referrerpolicy="strict-origin-when-cross-origin" 
-              allowfullscreen
-            ></iframe>
+
+        <!-- Plain links to YouTube; the script below plays them in the dialog instead. -->
+        {videos.length > 0 && (
+          <div class="relative w-full max-w-5xl">
+            <div id="video-track" class="flex snap-x snap-mandatory overflow-x-auto motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {videos.map((video) => (
+                <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer" data-video={video.id} class="group w-full shrink-0 snap-center rounded-[2rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                  <span class="relative block aspect-video overflow-hidden rounded-[2rem] border border-glass bg-black">
+                    <img src={`https://i.ytimg.com/vi/${video.id}/hq720.jpg`} alt="" width="1280" height="720" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <span class="absolute inset-0 flex items-center justify-center">
+                      <span class="flex h-16 w-16 items-center justify-center rounded-full bg-black/70 text-white transition-transform group-hover:scale-110"><span class="material-symbols-rounded text-5xl">play_arrow</span></span>
+                    </span>
+                  </span>
+                  <span class="mt-5 block px-2 text-center text-lg md:text-xl font-semibold leading-snug text-foreground">{video.title}</span>
+                  <time datetime={new Date(video.published).toISOString()} class="mt-1 block text-center text-foreground/60">{videoDate(video.published)}</time>
+                </a>
+              ))}
+            </div>
+
+            <!-- Same height as the thumbnail, so the arrows sit at its middle. -->
+            <div class="pointer-events-none absolute inset-x-0 top-0 flex aspect-video items-center justify-between px-3 md:px-4">
+              {[{ step: -1, label: "Previous", icon: "left" }, { step: 1, label: "Next", icon: "right" }].map(({ step, label, icon }) => (
+                <button type="button" data-video-step={step} aria-label={label} class="pointer-events-auto flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-full border border-glass-strong bg-black/50 text-white backdrop-blur-xl transition-all duration-300 hover:scale-110 hover:bg-white hover:text-black cursor-pointer">
+                  <i class={`fa-solid fa-chevron-${icon}`}></i>
+                </button>
+              ))}
+            </div>
+
+            <div class="mt-5 flex justify-center gap-2">
+              {videos.map((video, i) => (
+                <button type="button" data-video-dot aria-label={video.title} aria-current={i === 0 ? "true" : undefined} class="h-3 w-3 rounded-full bg-foreground/30 transition-colors aria-[current]:bg-foreground cursor-pointer"></button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+
+        <a href="https://www.youtube.com/@DragonMine-Z" target="_blank" rel="noopener noreferrer">
+          <Button variant="primary" size="lg" className="gap-3">
+            <i class="fa-brands fa-youtube text-xl"></i>
+            <span data-i18n="home.video.cta">Ver el canal</span>
+          </Button>
+        </a>
       </div>
     </section>
+
+    <dialog id="video-dialog" class="m-auto w-[calc(100%-2rem)] max-w-5xl overflow-visible bg-transparent backdrop:bg-black/80">
+      <form method="dialog" class="mb-2 flex justify-end"><button class="material-symbols-rounded text-3xl text-white/70 hover:text-white transition-colors cursor-pointer" aria-label="Close">close</button></form>
+      <iframe class="block aspect-video w-full rounded-2xl bg-black" title="YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </dialog>
 
     <div class="section-divider"></div>
 
@@ -224,3 +266,42 @@ import modrinthIcon from "../assets/icons/social/modrinth.svg?raw";
 
   </main>
 </Layout>
+
+<script>
+  import { i18nStore } from "../i18n/store";
+
+  // Arrows, dots and swiping all just scroll the track.
+  const track = document.getElementById("video-track");
+  if (track) {
+    const dots = [...document.querySelectorAll<HTMLButtonElement>("[data-video-dot]")];
+    const current = () => Math.round(track.scrollLeft / track.clientWidth);
+    const show = (i: number) => track.scrollTo({ left: ((i + dots.length) % dots.length) * track.clientWidth });
+    document.querySelectorAll<HTMLButtonElement>("[data-video-step]").forEach((button) => {
+      button.addEventListener("click", () => show(current() + Number(button.dataset.videoStep)));
+    });
+    dots.forEach((dot, i) => dot.addEventListener("click", () => show(i)));
+    track.addEventListener("scroll", () => {
+      const now = current();
+      dots.forEach((dot, i) => i === now ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current"));
+    }, { passive: true });
+
+    const writeDates = () => track.querySelectorAll("time").forEach((time) => {
+      time.textContent = new Date(time.dateTime).toLocaleDateString(i18nStore.getState().language, { dateStyle: "long", timeZone: "UTC" });
+    });
+    writeDates();
+    i18nStore.subscribe(writeDates);
+  }
+
+  const dialog = document.getElementById("video-dialog") as HTMLDialogElement;
+  const player = dialog.querySelector("iframe")!;
+  document.querySelectorAll<HTMLAnchorElement>("a[data-video]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return; // those open YouTube in a new tab
+      event.preventDefault();
+      player.src = `https://www.youtube.com/embed/${link.dataset.video}?autoplay=1`;
+      dialog.showModal();
+    });
+  });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => player.removeAttribute("src"));
+</script>
